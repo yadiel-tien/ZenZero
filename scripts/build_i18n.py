@@ -295,19 +295,22 @@ JS = """/* ZenZero UI i18n shim — 自动生成的词典 + 引擎（勿手改�
   function mkPill() {
     pill = document.createElement('div');
     pill.setAttribute('data-zzui', '1');
+    var inbar = document.getElementById('btn-theme');
+    var PAD = inbar ? '2px 9px' : '5px 10px';
+    var FS  = inbar ? '11px' : '12px';
     // 统一右上：控制台并入顶栏右簇（插到主题按钮左侧，与 Play/文档同排），其余页面 fixed 右上让开 ⋯ 菜单
     var anchor = document.getElementById('btn-theme');
     var topbar = anchor && anchor.closest('header');
     if (topbar) {
-      pill.style.cssText = 'display:inline-flex;vertical-align:middle;margin-left:10px;font:12px/1 system-ui;border:1px solid rgba(127,127,127,.55);border-radius:99px;overflow:hidden;flex:none';
+      pill.style.cssText = 'display:inline-flex;vertical-align:middle;margin-left:10px;font:' + FS + '/1.5 system-ui;border:1px solid var(--line);border-radius:99px;overflow:hidden;flex:none;color:var(--dim)';
       topbar.insertBefore(pill, anchor);
       if (pill.parentNode !== topbar) topbar.appendChild(pill);
     } else {
       pill.style.cssText = 'position:fixed;top:10px;right:58px;z-index:9999;font:12px/1 system-ui;display:flex;border:1px solid rgba(127,127,127,.5);border-radius:99px;overflow:hidden;background:rgba(0,0,0,.35);backdrop-filter:blur(3px)';
       document.body.appendChild(pill);
     }
-    pill.innerHTML = '<a data-l="zh" style="padding:5px 10px;color:#eee;cursor:pointer;text-decoration:none">中</a>'
-                   + '<a data-l="en" style="padding:5px 10px;color:#eee;cursor:pointer;text-decoration:none">EN</a>';
+    pill.innerHTML = '<a data-l="zh" style="padding:' + PAD + ';color:inherit;cursor:pointer;text-decoration:none">中</a>'
+                   + '<a data-l="en" style="padding:' + PAD + ';color:inherit;cursor:pointer;text-decoration:none">EN</a>';
     function paint() {
       pill.querySelectorAll('a').forEach(function (a) {
         var on = a.dataset.l === lang;
