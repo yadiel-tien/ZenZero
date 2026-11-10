@@ -602,3 +602,6 @@ button, .dd-btn, .dd-list li { touch-action: manipulation; }
   #admin-entry { bottom: 68px !important; }
   #docs-entry { bottom: 110px !important; }
 }
+
+/* i18n：英文态下卡片拉丁副题与已译标题重复，隐藏 */
+html.zz-en .card-btn small{display:none}

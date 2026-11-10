@@ -292,7 +292,9 @@ JS = """/* ZenZero UI i18n shim — 自动生成的词典 + 引擎（勿手改�
   function mkPill() {
     pill = document.createElement('div');
     pill.setAttribute('data-zzui', '1');
-    pill.style.cssText = 'position:fixed;right:10px;bottom:12px;z-index:9999;font:12px/1 system-ui;display:flex;gap:0;border:1px solid rgba(127,127,127,.5);border-radius:99px;overflow:hidden;background:rgba(0,0,0,.35);backdrop-filter:blur(3px)';
+    // 对弈页右下是「文档/训练控制台」悬浮按钮列，药丸挂左下避让；控制台右下无物可占
+    var side = location.pathname === '/' ? 'left:10px' : 'right:10px';
+    pill.style.cssText = 'position:fixed;' + side + ';bottom:12px;z-index:9999;font:12px/1 system-ui;display:flex;gap:0;border:1px solid rgba(127,127,127,.5);border-radius:99px;overflow:hidden;background:rgba(0,0,0,.35);backdrop-filter:blur(3px)';
     pill.innerHTML = '<a data-l="zh" style="padding:5px 10px;color:#eee;cursor:pointer;text-decoration:none">中</a>'
                    + '<a data-l="en" style="padding:5px 10px;color:#eee;cursor:pointer;text-decoration:none">EN</a>';
     function paint() {
@@ -327,6 +329,7 @@ JS = """/* ZenZero UI i18n shim — 自动生成的词典 + 引擎（勿手改�
   }
 
   function boot() {
+    if (lang === 'en') document.documentElement.classList.add('zz-en');
     window.__zzStat = { walks: 0, edits: 0, errs: [] };
     window.__tr = tr;
     mkPill();
