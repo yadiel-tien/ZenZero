@@ -43,6 +43,7 @@ OVERRIDE = {
     '跨机器对战时填写后端地址，例如': 'For cross-machine play, enter the backend address, e.g.',
     '游戏': 'game',
     '池': 'Buffer', '批': 'batch', '桌': 'table', '局': 'games',
+    '代数（iteration）': 'iteration', '代数（iteration )': 'iteration', '模型代数': 'model iteration',
     '交换位置': 'Swap sides', '对局操作': 'Game controls',
     '应用版本（神经网络与模型代数见控制台）': 'App version (network & model iteration: see console)',
     '背景音乐': 'Background music', '音乐音量': 'Music volume', '音效音量': 'Sound FX volume', '音效': 'SFX',
@@ -146,6 +147,8 @@ TEMPLATES = [
     (r'v(\d+)：(\d+)局', r'v$1: $2 games'),
     (r'(\d+)\s*局\s*·\s*(\d+)%', r'$1 games · $2%'),
     (r'得分\s*([\d./]+)', r'Score $1'),
+    (r'代数\s*[（(]\s*iteration\s*[）)]', 'iteration'),
+    (r'模型代数\s*[（(]\s*model iteration\s*[）)]', 'model iteration'),
     (r'(\d+)min前', r'$1min ago'),
     (r'(\d+)s前', r'$1s ago'),
     (r'(\d+) 秒', r'\1s'),
@@ -292,9 +295,17 @@ JS = """/* ZenZero UI i18n shim — 自动生成的词典 + 引擎（勿手改�
   function mkPill() {
     pill = document.createElement('div');
     pill.setAttribute('data-zzui', '1');
-    // 对弈页右下是「文档/训练控制台」悬浮按钮列，药丸挂左下避让；控制台右下无物可占
-    var side = location.pathname === '/' ? 'left:10px' : 'right:10px';
-    pill.style.cssText = 'position:fixed;' + side + ';bottom:12px;z-index:9999;font:12px/1 system-ui;display:flex;gap:0;border:1px solid rgba(127,127,127,.5);border-radius:99px;overflow:hidden;background:rgba(0,0,0,.35);backdrop-filter:blur(3px)';
+    // 统一右上：控制台并入顶栏右簇（插到主题按钮左侧，与 Play/文档同排），其余页面 fixed 右上让开 ⋯ 菜单
+    var anchor = document.getElementById('btn-theme');
+    var topbar = anchor && anchor.closest('header');
+    if (topbar) {
+      pill.style.cssText = 'display:inline-flex;vertical-align:middle;margin-left:10px;font:12px/1 system-ui;border:1px solid rgba(127,127,127,.55);border-radius:99px;overflow:hidden;flex:none';
+      topbar.insertBefore(pill, anchor);
+      if (pill.parentNode !== topbar) topbar.appendChild(pill);
+    } else {
+      pill.style.cssText = 'position:fixed;top:10px;right:58px;z-index:9999;font:12px/1 system-ui;display:flex;border:1px solid rgba(127,127,127,.5);border-radius:99px;overflow:hidden;background:rgba(0,0,0,.35);backdrop-filter:blur(3px)';
+      document.body.appendChild(pill);
+    }
     pill.innerHTML = '<a data-l="zh" style="padding:5px 10px;color:#eee;cursor:pointer;text-decoration:none">中</a>'
                    + '<a data-l="en" style="padding:5px 10px;color:#eee;cursor:pointer;text-decoration:none">EN</a>';
     function paint() {
@@ -310,7 +321,7 @@ JS = """/* ZenZero UI i18n shim — 自动生成的词典 + 引擎（勿手改�
       localStorage.setItem('zz_lang_ui', l);
       location.reload();
     });
-    document.body.appendChild(pill);
+    if (pill.parentNode !== document.body && !topbar) document.body.appendChild(pill);
     paint();
   }
 
