@@ -1850,9 +1850,12 @@ async function rosterModal(){
   document.body.appendChild(box);
   const item=(k,dir)=>`<div class="rz-item" data-k="${esc(k)}" data-d="${dir}"><span>${chipDot(k)}</span><span class="mv">${dir? '→ 入册':'← 移出'}</span></div>`;
   const chipDot=id=>{const i=id.lastIndexOf('/');return `<span style="color:${netColor(id.slice(0,i))}">●</span> ${esc(pretty(id))}`;};
+  const visibleCand=()=>{ const q=($('rz_q',box)?.value||$('rz_q')?.value||'').toLowerCase();
+    return cand.filter(k=>!roster.has(k)).filter(k=>!q||k.toLowerCase().includes(q)); };
   const paint=async()=>{
-    const q=($('rz_q',box)?.value||$('rz_q')?.value||'').toLowerCase();
-    const c1=cand.filter(k=>!roster.has(k)).filter(k=>!q||k.toLowerCase().includes(q)).sort(cmpKey);
+    const q=($('rz_q',box)?.value||$('rz_q')?.value||'');
+    const c1=visibleCand().sort(cmpKey);
+    const btn=box.querySelector('[data-all="1"]'); if(btn) btn.textContent = q.trim()? `入册筛选结果 (${c1.length})` : '全部入册';
     $('rz_list1').innerHTML = c1.map(k=>item(k,1)).join('') || `<span class="hint" style="margin:8px;display:block">${cand.length?'候选都已入册':'磁盘没有检查点'}</span>`;
     $('rz_list0').innerHTML = [...roster].sort(cmpKey).map(k=>item(k,0)).join('') || '<span class="hint" style="margin:8px;display:block">空 — 从左边点将</span>';
     $('rz_n0').textContent = roster.size; $('rz_n1').textContent = `${c1.length} 可选`;
@@ -1871,7 +1874,7 @@ async function rosterModal(){
   box.addEventListener('click',async e=>{
     if(e.target===box||e.target.dataset?.a==='done'){ box.remove(); arenaFetch(); return; }
     const all=e.target.dataset?.all; if(all!==undefined){
-      if(all==='0') await move(null,[...roster]); else await move(cand.filter(k=>!roster.has(k)),null); return; }
+      if(all==='0') await move(null,[...roster]); else { const t=visibleCand(); if(t.length) await move(t,null); } return; }
     const it=e.target.closest('.rz-item'); if(it)
       await move(it.dataset.d==='1'?[it.dataset.k]:null, it.dataset.d==='0'?[it.dataset.k]:null);
   });
