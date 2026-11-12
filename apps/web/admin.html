@@ -2014,10 +2014,23 @@ function switchTab(name){
   else arenaPoll(false);
 }
 document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault(); switchTab(a.dataset.tab);}));
+let BUILD0;
+function checkStaleBuild(rev){
+  if(!rev) return;
+  if(BUILD0 === undefined){ BUILD0 = rev; return; }
+  if(rev === BUILD0 || document.getElementById('zz_stale')) return;   // 服务端已发新版，老标签页一次性提示
+  const bar = document.createElement('div');
+  bar.id='zz_stale';
+  bar.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9998;background:#c0392b;color:#fff;text-align:center;padding:6px 10px;font:13px/1.4 system-ui;cursor:pointer';
+  bar.textContent = '发现新版控制台 — 点这里重载页面（当前标签页还停在旧版代码）';
+  bar.title = bar.textContent;
+  bar.onclick = () => location.reload();
+  document.body.appendChild(bar);
+}
 async function tick(){
   // 全局状态条：所有标签页都要硬件与任务心跳（快照本身很轻）
   try{
-    const s = await api('/api/admin/snapshot'); renderSnapshot(s);
+    const s = await api('/api/admin/snapshot'); renderSnapshot(s); checkStaleBuild((s.meta||{}).revision);
   }catch(e){ if($('strip_tasks')) $('strip_tasks').innerHTML = card('任务', '拉取失败', esc(e.message||'')); }
   try{ window.__arena = await api('/api/arena/state'); }catch(e){ /* 服务未升级 */ }
   renderTask();

@@ -43,6 +43,8 @@ OVERRIDE = {
     '跨机器对战时填写后端地址，例如': 'For cross-machine play, enter the backend address, e.g.',
     '游戏': 'game',
     '池': 'Buffer', '批': 'batch', '桌': 'table', '局': 'games',
+    '发现新版控制台 — 点这里重载页面（当前标签页还停在旧版代码）':
+        'New console version available — click to reload (this tab is still running the old build)',
     '代数（iteration）': 'iteration', '代数（iteration )': 'iteration', '模型代数': 'model iteration',
     '交换位置': 'Swap sides', '对局操作': 'Game controls',
     '应用版本（神经网络与模型代数见控制台）': 'App version (network & model iteration: see console)',
