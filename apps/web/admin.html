@@ -1277,7 +1277,7 @@ function uiAsk(o){
     if(inp) inp.oninput = ()=>{ okBtn.disabled = inp.value.trim() !== o.needType; };
     const done = ok => { document.removeEventListener('keydown', key); mask.remove(); res({ok, val: inp?inp.value:''}); };
     const key = e => { if(e.key==='Escape') done(false);
-      else if(e.key==='Enter' && (!inp || inp.value.trim()===o.needType)) done(true); };
+      else if(e.key==='Enter' && !e.isComposing && e.keyCode!==229 && (!inp || inp.value.trim()===o.needType)) done(true); };
     document.addEventListener('keydown', key);
     mask.addEventListener('click', e=>{ const b=e.target.closest('[data-a]');
       if(b) done(b.dataset.a==='k'); else if(e.target===mask) done(false); });
@@ -1728,7 +1728,7 @@ function zzAsk(opts){
     box.addEventListener('click',e=>{ if(e.target===box) return done(null);
       const a=e.target.dataset&&e.target.dataset.a; if(!a) return;
       if(a==='c') done(null); else done(inp?inp.value.trim():true); });
-    box.addEventListener('keydown',e=>{ if(e.key==='Enter'&&inp){const v=inp.value.trim(); done(v||null);} if(e.key==='Escape') done(null); });
+    box.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&inp){const v=inp.value.trim(); if(v) done(v); else inp.focus();} if(e.key==='Escape') done(null); });
   });
 }
 const fmtElapsed = s => { s=Math.max(0,Math.round(s)); const m=Math.floor(s/60), r=s%60;
@@ -1974,7 +1974,7 @@ function arenaPoll(on){
 }
 $('ar_game').addEventListener('change',()=>{ ARENA.game=$('ar_game').value; ARENA.arena='default'; arenaReloadAll(); });
 $('ar_arena').addEventListener('change',()=>{ ARENA.arena=$('ar_arena').value; arenaReloadAll(); });
-$('ar_new').addEventListener('click',async()=>{ const name=await zzAsk({title:'新建竞技场',placeholder:'名字，如「宇宙对抗」「mini2 内战」',okText:'创建'}); if(!name) return;
+$('ar_new').addEventListener('click',async()=>{ const name=await zzAsk({title:'新建竞技场',placeholder:'名字，如「宇宙对抗」「mini2 内战」',okText:'创建'}); if(name===null) return; if(!name){ toast('先给竞技场起个名字（不能为空/空格）',true); return; }
   const r=await api('/api/arena/create',{method:'POST',body:JSON.stringify({game:ARENA.game,name})});
   if(r.ok){ ARENA.arena=name; toast(`竞技场「${name}」已创建 — 名册是空的，去名册管理点将`); } else toast(r.error,true); arenaReloadAll(); });
 $('ar_del').addEventListener('click',async()=>{ if(ARENA.arena==='default'){toast('default 竞技场不可删',true);return;}
