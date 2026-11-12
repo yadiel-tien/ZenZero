@@ -957,7 +957,7 @@ function renderSnapshot(s){
     card('GPU 显存', gpu ? `<div class="cgv">${gauge(100*gpu.mem_used_mb/Math.max(gpu.mem_total_mb,1), '#7e57c2')}</div>` : '—',
          gpu ? `${fmt(gpu.mem_used_mb/1024,1)}/${fmt(gpu.mem_total_mb/1024,0)}G` : '不可用', '显存占用（含常驻进程）。装不下会自动降级 CPU。'),
   ].join('');
-  $('appver').textContent = 'v' + (s.meta.version || '?');
+  $('appver').textContent = 'v' + (s.meta.version || '?') + (s.meta.revision ? '·' + s.meta.revision.slice(0,7) : '');
   $('appver').title = '应用版本（构建 ' + (s.meta.revision || '未知') + '）· 表示/网络/模型代数见下行';
   window.__meta = `${GAME_CN(s.meta.game)} · ${s.meta.profile} · ${s.meta.device} · ${s.meta.net.n_filters}x${s.meta.net.n_res_blocks} · ${archCn(s.meta.net.arch)} v${s.meta.net.feature_version||1}`
       + ` · K=${s.meta.batch_leaves}` + (sims? ` · ${fmt(sims,0)} sims/手` : '');
