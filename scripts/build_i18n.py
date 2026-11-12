@@ -44,6 +44,9 @@ OVERRIDE = {
     '游戏': 'game',
     '池': 'Buffer', '批': 'batch', '桌': 'table', '局': 'games',
     '入册筛选结果': 'Add Filtered',
+    '✏️ 改名': '✏️ Rename', '竞技场改名': 'Rename Arena', '新名字': 'New name',
+    '改名': 'Rename', '✓ 已改名为「': '✓ Renamed to “', 'default 竞技场不可改名': 'The default arena cannot be renamed',
+    '改名失败': 'Rename failed',
     '发现新版控制台 — 点这里重载页面（当前标签页还停在旧版代码）':
         'New console version available — click to reload (this tab is still running the old build)',
     '代数（iteration）': 'iteration', '代数（iteration )': 'iteration', '模型代数': 'model iteration',

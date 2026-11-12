@@ -549,6 +549,7 @@
         <div class="field" style="min-width:110px"><label>棋种</label><select id="ar_game"><option value="ChineseChess">中国象棋</option><option value="Gomoku">五子棋</option></select></div>
         <div class="field" style="flex:1;min-width:150px"><label>竞技场</label><select id="ar_arena"></select></div>
         <button id="ar_new">＋ 新建竞技场</button>
+        <button class="mini" id="ar_ren" title="重命名当前竞技场（default 除外）">✏️ 改名</button>
         <button class="danger" id="ar_del" title="删除当前非 default 竞技场">删除竞技场</button>
         <button id="ar_roster">名册管理</button>
         <span class="hint" id="ar_ameta" style="margin:0 0 7px"></span>
@@ -1985,6 +1986,12 @@ $('ar_new').addEventListener('click',async()=>{ const name=await zzAsk({title:'�
   try{ const r=await api('/api/arena/create',{method:'POST',body:JSON.stringify({game:ARENA.game,name})});
     if(r.ok){ ARENA.arena=name; arenaFeedback('✓ 已创建「'+name+'」— 去名册管理点将'); } else arenaFeedback('✗ '+(r.error||'创建失败'), true);
   }catch(e){ arenaFeedback('✗ 创建失败: '+(e.message||e), true); }
+  arenaReloadAll(); });
+$('ar_ren').addEventListener('click',async()=>{ if(ARENA.arena==='default'){ toast('default 竞技场不可改名',true); return; }
+  const old=ARENA.arena; const name=await zzAsk({title:'竞技场改名',placeholder:'新名字',value:old,okText:'改名'}); if(!name||name===old) return;
+  try{ const r=await api('/api/arena/rename',{method:'POST',body:JSON.stringify({game:ARENA.game,name:old,new:name})});
+    if(r.ok){ ARENA.arena=name; toast('✓ 已改名为「'+name+'」'); } else toast(r.error||'改名失败',true);
+  }catch(e){ toast('改名失败: '+(e.message||e),true); }
   arenaReloadAll(); });
 $('ar_del').addEventListener('click',async()=>{ if(ARENA.arena==='default'){toast('default 竞技场不可删',true);return;}
   const yes=await zzAsk({title:'删除竞技场',text:`「${ARENA.arena}」的榜单与战绩将一起销毁，不可恢复。`,danger:true,okText:'删除'});

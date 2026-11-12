@@ -729,6 +729,17 @@ def arena_create():
     return jsonify(res), (200 if res.get('ok') else 400)
 
 
+@bp.post('/api/arena/rename')
+def arena_rename():
+    err, data = _guard()
+    if err:
+        return err
+    from .arena_engine import get_engine
+    res = get_engine().rename(str(data.get('game') or CONFIG['game_name']),
+                              str(data.get('name') or ''), str(data.get('new') or ''))
+    return jsonify(res), (200 if res.get('ok') else 400)
+
+
 @bp.post('/api/arena/delete')
 def arena_delete():
     err, data = _guard()

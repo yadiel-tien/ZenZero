@@ -66,6 +66,36 @@ class ArenaEngine:
         self.get(game, name)
         return {'ok': True, 'name': name}
 
+    def rename(self, game: str, old: str, new: str) -> dict:
+        old, new = (old or '').strip(), (new or '').strip()
+        if old in ('', 'default'):
+            return {'ok': False, 'error': 'default 场不可改名'}
+        if new == old:
+            return {'ok': True, 'name': new}
+        if new in ('.', '..') or '/' in new or chr(92) in new or not _NAME_OK.match(new):
+            return {'ok': False, 'error': '新名不合法：中英文数字空格 + - . 均可，≤32 字'}
+        if self._threads.get((game, old)) and self._threads[(game, old)].is_alive():
+            return {'ok': False, 'error': '这座竞技场正在打仗，先停'}
+        base = os.path.join(CONFIG['data_dir'], game, 'rates')
+        d_old, d_new = os.path.join(base, old), os.path.join(base, new)
+        if not os.path.isdir(d_old):
+            return {'ok': False, 'error': '不存在'}
+        if os.path.exists(d_new):
+            return {'ok': False, 'error': f'「{new}」已存在'}
+        os.rename(d_old, d_new)
+        self._cache.pop((game, old), None)
+        self._cache.pop((game, new), None)
+        if self._state.get('game') == game and self._state.get('arena') == old:
+            self._state['arena'] = new
+            try:
+                tmp = _STATE_FILE + '.tmp'
+                with open(tmp, 'w', encoding='utf-8') as f:
+                    json.dump(self._state, f, ensure_ascii=False)
+                os.replace(tmp, _STATE_FILE)
+            except OSError:
+                pass
+        return {'ok': True, 'name': new}
+
     def delete(self, game: str, name: str) -> dict:
         if name in ('', 'default'):
             return {'ok': False, 'error': 'default 场不可删（清空名册即可）'}
