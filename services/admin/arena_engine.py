@@ -15,7 +15,7 @@ from core.utils.config import CONFIG
 from core.utils.arena import Arena
 
 _STATE_FILE = os.path.join(CONFIG.get('log_dir', 'logs'), '_state', 'arena.json')
-_NAME_OK = re.compile(r'^[\w\u4e00-\u9fff+.\- ]{1,32}$')
+from core.utils.arena import _ARENA_NAME as _NAME_OK  # 单一规则源（core），两层校验从此同源
 
 
 class ArenaEngine:

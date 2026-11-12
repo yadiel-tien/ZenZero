@@ -34,7 +34,7 @@ def parse_key(key: str) -> tuple[str, int]:
     return p, int(i)
 
 
-_ARENA_NAME = re.compile(r'^[\w\u4e00-\u9fff+-]{1,32}$')
+_ARENA_NAME = re.compile(r'^[\w\u4e00-\u9fff+.\- ]{1,32}$')
 
 
 class Arena:
@@ -43,8 +43,10 @@ class Arena:
 
     def __init__(self, env_name: EnvName, arena: str = 'default') -> None:
         arena = (arena or 'default').strip()
+        if arena in ('.', '..') or '/' in arena or chr(92) in arena:
+            raise ValueError('竞技场名不能是路径符号')
         if not _ARENA_NAME.match(arena):
-            raise ValueError('竞技场名只许中英文数字 + -，≤32 字')
+            raise ValueError('竞技场名：中英文数字空格 + - . 均可，≤32 字')
         self.arena = arena
         self.env_name = env_name
         self.logger = get_logger('arena')

@@ -1758,7 +1758,7 @@ async function arenaFetch(){
   }catch(e){ return; }
   renderArena();
 }
-async function arenaReloadAll(){ await arenaLoadList(); await arenaFetch(); }
+async function arenaReloadAll(){ await arenaLoadList(); await arenaFetch(); const fb=$('ar_fbk'); if(fb) fb.remove(); }
 function renderArena(){
   const R = ARENA.ranks, st = ARENA.state || {};
   const here = st.running && st.game===ARENA.game && st.arena===ARENA.arena;
@@ -1974,14 +1974,22 @@ function arenaPoll(on){
 }
 $('ar_game').addEventListener('change',()=>{ ARENA.game=$('ar_game').value; ARENA.arena='default'; arenaReloadAll(); });
 $('ar_arena').addEventListener('change',()=>{ ARENA.arena=$('ar_arena').value; arenaReloadAll(); });
-$('ar_new').addEventListener('click',async()=>{ const name=await zzAsk({title:'新建竞技场',placeholder:'名字，如「宇宙对抗」「mini2 内战」',okText:'创建'}); if(name===null) return; if(!name){ toast('先给竞技场起个名字（不能为空/空格）',true); return; }
-  const r=await api('/api/arena/create',{method:'POST',body:JSON.stringify({game:ARENA.game,name})});
-  if(r.ok){ ARENA.arena=name; toast(`竞技场「${name}」已创建 — 名册是空的，去名册管理点将`); } else toast(r.error,true); arenaReloadAll(); });
+function arenaFeedback(msg, bad){ let el=$('ar_fbk');
+  if(!el){ el=document.createElement('span'); el.id='ar_fbk'; el.style.cssText='margin-left:10px;font-size:12.5px'; $('ar_new').insertAdjacentElement('afterend', el); }
+  el.textContent=msg; el.style.color=bad?'#ff6b6b':'#3ddc84'; }
+$('ar_new').addEventListener('click',async()=>{ const name=await zzAsk({title:'新建竞技场',placeholder:'名字，如「宇宙对抗」「mini2内战」',okText:'创建'}); if(name===null) return; if(!name){ toast('先给竞技场起个名字（不能为空/空格）',true); return; }
+  arenaFeedback('创建中…');
+  try{ const r=await api('/api/arena/create',{method:'POST',body:JSON.stringify({game:ARENA.game,name})});
+    if(r.ok){ ARENA.arena=name; arenaFeedback('✓ 已创建「'+name+'」— 去名册管理点将'); } else arenaFeedback('✗ '+(r.error||'创建失败'), true);
+  }catch(e){ arenaFeedback('✗ 创建失败: '+(e.message||e), true); }
+  arenaReloadAll(); });
 $('ar_del').addEventListener('click',async()=>{ if(ARENA.arena==='default'){toast('default 竞技场不可删',true);return;}
   const yes=await zzAsk({title:'删除竞技场',text:`「${ARENA.arena}」的榜单与战绩将一起销毁，不可恢复。`,danger:true,okText:'删除'});
   if(!yes) return;
-  const r=await api('/api/arena/delete',{method:'POST',body:JSON.stringify({game:ARENA.game,name:ARENA.arena})});
-  if(r.ok){ ARENA.arena='default'; } else toast(r.error,true); arenaReloadAll(); });
+  try{ const r=await api('/api/arena/delete',{method:'POST',body:JSON.stringify({game:ARENA.game,name:ARENA.arena})});
+    if(r.ok){ ARENA.arena='default'; arenaFeedback('竞技场已删除'); } else arenaFeedback('✗ '+(r.error||'删除失败'), true);
+  }catch(e){ arenaFeedback('✗ 删除失败: '+(e.message||e), true); }
+  arenaReloadAll(); });
 $('ar_mode').addEventListener('change',()=>{ $('ar_duel').classList.toggle('hidden',$('ar_mode').value!=='duel');
   $('ar_hint').textContent={smart:'全场循环约架直到停止',gauntlet:'按名次轮流传桌',duel:'只打点将的这一对'}[$('ar_mode').value]; });
 $('ar_p1').addEventListener('change',updExpect); $('ar_p2').addEventListener('change',updExpect);
