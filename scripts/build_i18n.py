@@ -188,6 +188,8 @@ def load():
     drop = [k for k in d if junk_key(k)]
     for k in drop:
         del d[k]
+    for leak in ('宇宙对抗', 'platoon', 'probe_arena'):
+        d.pop(leak, None)          # 用户自建数据名防线：这类词永远不许进词典
     d.update(OVERRIDE)
     # 工具页长描述：key 直接取任务注册表原文，永不手抄
     try:
@@ -266,7 +268,11 @@ JS = """/* ZenZero UI i18n shim — 自动生成的词典 + 引擎（勿手改�
       var par = n.parentElement;
       if (!par || par.closest(SKIP) || par.closest('[data-zzui]') || /SCRIPT|STYLE/.test(par.tagName)) continue;
       var t = tr(n.nodeValue);
-      if (t !== n.nodeValue) { editing = true; n.nodeValue = t; editing = false; edits++; }
+      if (t !== n.nodeValue) {
+        // <option> 无显式 value 时 value 跟随文本——先钉原文，译文只改显示，请求键不变
+        if (par.tagName === 'OPTION' && !par.getAttribute('value')) { editing = true; par.setAttribute('value', par.textContent); editing = false; }
+        editing = true; n.nodeValue = t; editing = false; edits++;
+      }
     }
     if (!root) {
       var els = document.querySelectorAll('[title],[placeholder],[aria-label]');
