@@ -546,15 +546,20 @@
   <section class="tab" id="tab-arena">
     <div class="panel">
       <div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
-        <div class="field" style="min-width:110px"><label>棋种</label><select id="ar_game"><option value="ChineseChess">中国象棋</option><option value="Gomoku">五子棋</option></select></div>
-        <div class="field" style="flex:1;min-width:150px"><label>竞技场</label><select id="ar_arena"></select></div>
-        <button id="ar_new">＋ 新建竞技场</button>
-        <button class="mini" id="ar_ren" title="重命名当前竞技场（default 除外）">✏️ 改名</button>
-        <button class="danger" id="ar_del" title="删除当前非 default 竞技场">删除竞技场</button>
-        <button id="ar_roster">名册管理</button>
-        <span class="hint" id="ar_ameta" style="margin:0 0 7px"></span>
+        <div class="field" style="flex:0 0 118px"><label>棋种</label><select id="ar_game"><option value="ChineseChess" selected>中国象棋</option><option value="Gomoku">五子棋</option></select></div>
+        <div class="field" style="flex:0 1 250px;min-width:170px"><label>竞技场</label><select id="ar_arena"></select></div>
+        <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
+          <span style="display:inline-flex;gap:6px;align-items:center">
+            <button id="ar_roster" class="primary">名册管理</button>
+            <button class="mini" id="ar_new" title="新建竞技场">新建</button>
+            <button class="mini" id="ar_ren" title="重命名当前竞技场（default 除外）">改名</button>
+            <button class="mini danger" id="ar_del" title="删除当前竞技场（default 除外）">删除</button>
+          </span></div>
+        <span style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding-bottom:4px">
+          <span class="hint" id="ar_ameta"></span>
+          <span class="hint" id="ar_rsum2" style="font-size:11px;opacity:.75"></span>
+        </span>
       </div>
-      <div class="hint" id="ar_rsum2" style="margin-top:6px"></div>
     </div>
     <div class="panel">
       <h2>对阵直播 <span class="lg" id="ar_status">空闲</span></h2>

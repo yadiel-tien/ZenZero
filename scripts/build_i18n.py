@@ -45,6 +45,8 @@ OVERRIDE = {
     '池': 'Buffer', '批': 'batch', '桌': 'table', '局': 'games',
     '入册筛选结果': 'Add Filtered',
     '✏️ 改名': '✏️ Rename', '竞技场改名': 'Rename Arena', '新名字': 'New name',
+    '新建': 'New', '删除': 'Delete', '名册管理': 'Roster',
+    ' 名选手': ' players', ' 局战绩': ' games', '局战绩': 'games', '名选手': 'players',
     '改名': 'Rename', '✓ 已改名为「': '✓ Renamed to “', 'default 竞技场不可改名': 'The default arena cannot be renamed',
     '改名失败': 'Rename failed',
     '发现新版控制台 — 点这里重载页面（当前标签页还停在旧版代码）':
@@ -62,7 +64,7 @@ OVERRIDE = {
     '架构与': 'Architecture &', '接口': 'APIs', '应用': 'App', '外观': 'Appearance',
     '跟随系统': 'follow system', '暗色': 'Dark', '明亮': 'Light', '切换': 'switch',
     '永不参与训练': 'never trained on', '永不参与': 'excluded from training', '损失': 'loss',
-    '名选手': ' players', '局对局记录': ' rated games',
+    '名选手': 'players', '局对局记录': ' rated games',
     '内存': 'Memory',
     '吞吐': 'throughput',
     '搜索效率': 'Search Efficiency',
