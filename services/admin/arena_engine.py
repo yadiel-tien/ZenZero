@@ -15,7 +15,7 @@ from core.utils.config import CONFIG
 from core.utils.arena import Arena
 
 _STATE_FILE = os.path.join(CONFIG.get('log_dir', 'logs'), '_state', 'arena.json')
-_NAME_OK = re.compile(r'^[\w\u4e00-\u9fff+-]{1,32}$')
+_NAME_OK = re.compile(r'^[\w\u4e00-\u9fff+.\- ]{1,32}$')
 
 
 class ArenaEngine:
@@ -53,8 +53,10 @@ class ArenaEngine:
 
     def create(self, game: str, name: str) -> dict:
         name = (name or '').strip()
+        if name in ('.', '..') or '/' in name or '\\' in name:
+            return {'ok': False, 'error': '名字不能是路径符号'}
         if not _NAME_OK.match(name):
-            return {'ok': False, 'error': '名字只许中英文数字 + - ，≤32 字'}
+            return {'ok': False, 'error': '名字：中英文数字空格 + - . 均可，≤32 字'}
         d = os.path.join(CONFIG['data_dir'], game, 'rates', name)
         if os.path.exists(d):
             return {'ok': False, 'error': f'「{name}」已存在'}
