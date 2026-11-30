@@ -26,7 +26,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENV_DIR = os.path.join(ROOT, 'core', 'env')
-SO_GLOB = 'chess_cython.*.so'
+SO_GLOBS = ['chess_cython.*.so', 'ichess_cython.*.so']
 
 
 def build() -> int:
@@ -42,14 +42,17 @@ def build() -> int:
         if proc.returncode != 0:
             print('[build] 编译失败，目标 .so 未改动（跑着的进程不受影响）')
             return proc.returncode
-        built = glob.glob(os.path.join(tmp, 'lib', SO_GLOB))
-        if not built:
+        replaced = []
+        for pat in SO_GLOBS:
+            for src in glob.glob(os.path.join(tmp, 'lib', pat)):
+                dst = os.path.join(ENV_DIR, os.path.basename(src))
+                os.replace(src, dst)      # 原子改名：旧 inode 对运行中的进程继续有效
+                replaced.append(f'{dst} ({os.path.getsize(dst)} bytes)')
+        if not replaced:
             print('[build] 没找到产物，放弃')
             return 1
-        src = built[0]
-        dst = os.path.join(ENV_DIR, os.path.basename(src))
-        os.replace(src, dst)          # 原子改名：旧 inode 对运行中的进程继续有效
-        print(f'[build] 原子替换完成: {dst} ({os.path.getsize(dst)} bytes)')
+        for r in replaced:
+            print(f'[build] 原子替换完成: {r}')
         print('[build] 提示：正在跑的训练进程仍使用旧代码，需重启才会加载新 .so')
         return 0
     finally:
@@ -59,19 +62,22 @@ def build() -> int:
 def check() -> int:
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
-    try:
-        mod = importlib.import_module('core.env.chess_cython')
-    except Exception as e:                                   # noqa: BLE001
-        print(f'[check] 导入失败: {type(e).__name__}: {e}')
-        return 1
-    names = sorted(n for n in dir(mod) if not n.startswith('_'))
-    print(f'[check] 导入成功: {getattr(mod, "__file__", "?")}')
-    print(f'[check] 导出符号: {", ".join(names)}')
-    missing = [n for n in ('get_valid_actions', 'is_check', 'convert_v2') if n not in names]
-    if missing:
-        print(f'[check] 缺符号: {missing}（转换会自动降级到 Python，但会慢 ~30 倍）')
-        return 2
-    return 0
+    rc = 0
+    for modname, syms in (('core.env.chess_cython', ('get_valid_actions', 'is_check', 'convert_v2')),
+                          ('core.env.ichess_cython', ('get_valid_actions', 'is_check'))):
+        try:
+            mod = importlib.import_module(modname)
+        except Exception as e:                                   # noqa: BLE001
+            print(f'[check] {modname} 导入失败: {type(e).__name__}: {e}')
+            rc = 1
+            continue
+        names = sorted(n for n in dir(mod) if not n.startswith('_'))
+        print(f'[check] 导入成功: {getattr(mod, "__file__", "?")} 导出: {", ".join(names)}')
+        missing = [x for x in syms if x not in names]
+        if missing:
+            print(f'[check] {modname} 缺符号: {missing}（会降级到 Python 实现，慢若干倍）')
+            rc = 2
+    return rc
 
 
 def main() -> None:
