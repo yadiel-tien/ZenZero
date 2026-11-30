@@ -33,3 +33,5 @@ scripts/ichess_golden.json
 .pieces_src/
 .cb.json
 .cb.map
+
+.DS_Store
