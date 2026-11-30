@@ -105,7 +105,7 @@ def _suggested_target() -> dict:
     from pathlib import Path
     from core.utils.config import net_dir
     best = None
-    for game in ('ChineseChess', 'Gomoku'):
+    for game in ('ChineseChess', 'Gomoku', 'InternationalChess'):
         for profile in ('s', 'm', 'l'):
             try:
                 d = Path(net_dir(game, profile))

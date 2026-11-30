@@ -26,6 +26,13 @@ def random_mirror_state(state: NDArray, env_name: str) -> tuple[NDArray, int]:
 
         return state, 0
 
+    if env_name == 'InternationalChess':
+        # 国际象棋同样只有左右镜像这一个非平凡对称
+        if random.random() < 0.5:
+            return apply_symmetry(state, 4), 4
+
+        return state, 0
+
     if env_name == 'Gomoku':
         shape = state.shape
         if shape[2] != shape[1]:

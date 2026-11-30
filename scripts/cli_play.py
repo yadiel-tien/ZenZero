@@ -9,7 +9,7 @@ from core.utils.logger import get_logger
 
 def select_game():
     """交互式选择游戏"""
-    games = ["ChineseChess", "Gomoku"]
+    games = ["ChineseChess", "Gomoku", "InternationalChess"]
     print("\n=== ZenZero CLI Battle ===")
     for i, g in enumerate(games):
         print(f"{i+1}. {g}")

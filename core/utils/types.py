@@ -15,4 +15,4 @@ class GameResult(IntEnum):
     LOSE = -1
 
 
-EnvName: TypeAlias = Literal['Gomoku', 'ChineseChess']
+EnvName: TypeAlias = Literal['Gomoku', 'ChineseChess', 'InternationalChess']

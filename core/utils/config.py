@@ -22,6 +22,7 @@ ROOT_DIR = Path(__file__).parent.parent.parent
 (ROOT_DIR / "data").mkdir(exist_ok=True)
 (ROOT_DIR / "data/ChineseChess").mkdir(exist_ok=True)
 (ROOT_DIR / "data/Gomoku").mkdir(exist_ok=True)
+(ROOT_DIR / "data/InternationalChess").mkdir(exist_ok=True)
 (ROOT_DIR / "logs").mkdir(exist_ok=True)
 
 color_key = Literal['blue', 'green', 'red', 'orange', 'grey', 'black']
@@ -76,6 +77,7 @@ class AppConfig(TypedDict):
     color_themes: ColorTheme
     ChineseChess: GameConfig
     Gomoku: GameConfig
+    InternationalChess: GameConfig
     dirichlet: float  # 根节点狄利克雷噪声权重 eps（inject_noise 实际读取处）
     base_url: str
     device: str
@@ -205,6 +207,52 @@ CONFIG: AppConfig = {
         },
     },
 
+    'InternationalChess': {
+        # 国际象棋（第三个棋种）：规则引擎 python-chess（bitboard）；逻辑 state=chess.Board。
+        # 面定义与动作编码（非升变4096+升变192=4288）见 core/env/ichess.py docstring
+        'screen_size': (640, 640),
+        'grid_size': 64,
+        'cpu_sims_cap': 60,             # CPU 降级封顶（virtual_step 比数组类棋种贵）
+        'feature_version': 1,
+        'tensor_shape': (19, 8, 8),
+        'state_shape': (19, 8, 8),      # 只描述表示形状
+        'augment_times': 2,             # 恒等 | 左右镜像
+        'max_iters': 500,
+        'buffer_size': 300_000,
+        'avg_game_steps': 60,
+        'c_puct': 5,
+        'presets': {
+            's': {'arch': 'resnet_wdl_v1', 'n_filters': 128, 'n_res_blocks': 6, 'n_value_hidden_channels': 64},
+            'm': {},
+            'l': {'arch': 'resnet_wdl_v1', 'n_res_blocks': 19, 'n_value_hidden_channels': 256},
+        },
+        'selfplay': {
+            # 前 15 手（约 8 个回合）满温度保多样性；认输同象棋纪律：value 未熟不开
+            'tau_decay_rate': 1.0,
+            'exploration_steps': 15,
+            'resign': {'threshold': 0.0, 'consecutive': 6, 'min_steps': 40},
+        },
+        # sims 保守起步（CPU 侧 python-chess 开销，优先轮数与代数推进）
+        'sims': {'start': 150, 'max': 400, 'ramp_generations': 60},
+        'evaluation': {
+            'tau_decay_rate': 0.9,
+            'exploration_steps': 8
+        },
+        'default_net': {
+            'arch': 'resnet_wdl_v1',
+            'in_channels': 19,  # 19 面：棋子12+易位4+过路兵1+时钟1+重复1
+            'n_filters': 256,
+            'n_cells': 8 * 8,
+            'n_res_blocks': 15,
+            'n_actions': 4272,  # 非升变 4096 + 升变段 176（44 对×4，双射、镜像封闭）
+            'use_se': True,
+            'n_policy_filters': 32,
+            'n_value_filters': 32,
+            'n_value_hidden_channels': 128,
+            'feature_version': 1
+        },
+    },
+
     'data_dir': str(ROOT_DIR / 'data'),
     'dirichlet': 0.25,  # 原 0.2 从未被读取（死配置）；对齐 deepMcts 此前硬编码的 0.25 后接通
     'base_url': 'http://127.0.0.1:5000/',  # 前端跨机地址仅作展示兜底（现行前端读 localStorage），勿填内网真实地址
@@ -251,7 +299,7 @@ CONFIG: AppConfig = {
 # 认输门槛运行期覆盖：ZZ_RESIGN=off 关闭；=0.90 等数值改阈值（两个棋种同步）
 _r = (os.environ.get('ZZ_RESIGN') or '').strip().lower()
 if _r:
-    for _g in ('ChineseChess', 'Gomoku'):
+    for _g in ('ChineseChess', 'Gomoku', 'InternationalChess'):
         _rs = CONFIG[_g]['selfplay'].setdefault('resign', {'threshold': 0.0, 'consecutive': 6, 'min_steps': 20})
         if _r in ('off', 'none', '0'):
             _rs['threshold'] = 0.0
@@ -434,6 +482,11 @@ CONFIG['device'] = resolve_device(CONFIG['device'])
 # 不必再手改 config——仓库默认是象棋，五子棋那套测试靠它把自己钉死在五子上）
 game_name = (os.environ.get('ZZ_GAME') or CONFIG['game_name']).strip()
 settings = CONFIG[game_name]
+# 活动棋种回写进 dict：按 CONFIG['game_name'] 取"现在跑的是哪个棋种"的一方
+# （selfplay 心跳 game=、set_profile 的 active、面板归因）此前永远读到出厂默认
+# 'ChineseChess'——ZZ_GAME=InternationalChess 的训练进程心跳被标成象棋，
+# 面板把国际象棋批次认成象棋任务，看着像"启动失败/没在训"。
+CONFIG['game_name'] = game_name
 
 # ---------- 模型档位 profile（S2）：大/中/小 = 规模覆写 + 独立存储目录 ----------
 # 'm' 为默认档，路径行为与历史完全一致（data/<Game>/ 根目录，老文件不搬家）；s/l 用子目录。
@@ -442,7 +495,8 @@ PROFILE: str = (os.environ.get('ZZ_PROFILE') or 'm').strip().lower()
 # preset 禁止覆写的键：in_channels/feature_version 属表示层（棋盘长什么样），
 # n_actions/n_cells 属棋规层（动作空间 ABI）——它们要变是"版本/游戏"的事，不是档位的事
 _PRESET_FORBIDDEN = {'in_channels', 'n_actions', 'n_cells', 'feature_version'}
-_NET_BASES: dict[str, dict] = {g: dict(CONFIG[g]['default_net']) for g in ('ChineseChess', 'Gomoku')}
+_NET_BASES: dict[str, dict] = {g: dict(CONFIG[g]['default_net'])
+                               for g in ('ChineseChess', 'Gomoku', 'InternationalChess')}
 
 
 # ---------- 命名模型配置（用户自定义档位）----------

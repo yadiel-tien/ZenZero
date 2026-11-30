@@ -55,7 +55,7 @@ _STR_OK = {
 }
 _INT_KNOBS = ('workers', 'games_per_round', 'batch_leaves', 'max_batch')
 _CHOICES = {
-    'game': ('ChineseChess', 'Gomoku'),
+    'game': ('ChineseChess', 'Gomoku', 'InternationalChess'),
 }
 
 

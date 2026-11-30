@@ -7,7 +7,6 @@ from functools import wraps
 from pathlib import Path
 from typing import Callable, Any
 
-import numpy as np
 import torch
 from flask import Flask, request, jsonify, send_from_directory
 
@@ -369,7 +368,7 @@ class PlayApiServer:
                     if getattr(player, '_dead', False):   # 已 reset（退局竞态下的在途请求）
                         return jsonify({"error": "Player not found"}), 404
 
-                state = np.array(data['array'], dtype=np.int32)
+                state = player.env_class.state_from_request(data)
                 player.update_state(state, data['action'], data['player_to_move'])
                 if getattr(player, '_dead', False):   # 跑完的瞬间被退局（reset）
                     return jsonify({"error": "Player not found"}), 404
