@@ -4,6 +4,10 @@
 表示版本 feature_version / 神经网络 profile / 模型代数 iteration）见 `docs/architecture.html`
 §5 篇「版本管理」与 `core/utils/version.py` 模块文档。
 
+## Unreleased
+
+- **feat(arena): 名册死条目治理——`⚠ 缺失` 标记 + 一键清除**。删 checkpoint 后名册/榜单里残留的"幽灵选手"现在一眼可见：后端 `Arena.missing()`（名册 − discover，与资产页同口径）随 `/api/arena/ranks` 带出；竞技场状态行显示 `⚠ 缺失 n`；名册管理穿梭窗死条目整行减淡 + 红徽章，工具栏「⚠ 清除缺失」一键移出（复用 roster remove 通道，即时保存）。i18n 词条同步；回归 `tests/test_arena_result_mapping.py` 扩至 4 项。
+
 ## [2.4.0] - 2026-11-30
 
 **本版本主题：第三棋种「国际象棋」上线，三棋同框。** 🌍♞

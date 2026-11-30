@@ -253,7 +253,7 @@ class ArenaEngine:
         players = a.ranks()
         rival = {p['id']: p['records'] for p in players if p['records']}
         return {'game': game, 'arena': arena, 'players': players, 'rival': rival,
-                'candidates': a.discover(),
+                'candidates': a.discover(), 'missing': a.missing(),
                 'running': self._busy() == (game, arena)}
 
 

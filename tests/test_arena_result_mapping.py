@@ -58,4 +58,16 @@ try:
     shutil.rmtree(f'data/ChineseChess/rates/maptest', ignore_errors=True)
 except Exception:
     pass
-print('ALL 3 RESULT-MAPPING TESTS PASSED')
+
+# ---------- missing()：名册死条目识别（权重已从磁盘消失） ----------
+ar = make_arena()
+ar.discover = lambda: ['m/1']                     # 磁盘上只剩 m/1
+assert ar.missing() == ['mini/2'], f"应识别 mini/2 为死条目，实得 {ar.missing()}"
+ar.rates['s/7'] = Elo('s/7')
+ar.discover = lambda: []                          # 全没了
+assert ar.missing() == sorted(['m/1', 'mini/2', 's/7'])
+ar.rates = {'m/1': Elo('m/1')}
+ar.discover = lambda: ['m/1']
+assert ar.missing() == [], '全员在世应返回空'
+print('missing() 死条目识别 ✓')
+print('ALL 4 ARENA TESTS PASSED')

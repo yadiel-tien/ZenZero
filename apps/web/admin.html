@@ -138,6 +138,9 @@
   .rz-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 10px;font-size:12px;cursor:pointer;border-bottom:1px solid rgba(128,128,128,.08)}
   .rz-item:hover{background:color-mix(in srgb, var(--blue) 10%, transparent)}
   .rz-item .mv{color:var(--dim);font-size:11px}
+  /* 名册死条目：权重文件已从磁盘消失（删 checkpoint 遗留） */
+  .rz-item.rz-gone{opacity:.75}
+  .rz-miss{color:#b3402a;border:1px solid rgba(179,64,42,.45);background:rgba(179,64,42,.08);border-radius:4px;padding:0 5px;font-size:10.5px;margin-left:6px;vertical-align:1px}
   .rz-item:hover .mv{color:var(--blue)}
   .pchip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 8px;border-radius:999px;
     border:1px solid var(--line);font-size:11.5px;white-space:nowrap;
@@ -1836,7 +1839,8 @@ function renderArena(){
     return `<span style="color:${netColor(pf)}">●</span> <b style="font-size:11px">${esc(pf)}</b> v${v}`; };
   // 名册状态行（管理界面是悬浮穿梭窗，见 rosterModal）
   const cand=(R&&R.candidates)||[], rosterIds=P.map(p=>p.id);
-  $('ar_rsum2').textContent = `名册 ${rosterIds.length} / 候选 ${cand.length}`;
+  const nMiss=((R&&R.missing)||[]).length;
+  $('ar_rsum2').textContent = `名册 ${rosterIds.length} / 候选 ${cand.length}` + (nMiss? ` · ⚠ 缺失 ${nMiss}`:'');
   // 直播
   const MODE_CN = {smart:'智能约架', gauntlet:'车轮战', duel:'自定义对决'};
   $('ar_status').innerHTML = here
@@ -1900,6 +1904,7 @@ function renderArena(){
 const RZ={open:false};
 async function rosterModal(){
   const R=ARENA.ranks||{}; const cand=R.candidates||[]; const roster=new Set((R.players||[]).map(p=>p.id));
+  const RZMISS=new Set(R.missing||[]);          // 名册里权重已从磁盘消失的死条目
   const ELOOF = Object.fromEntries((R.players||[]).map(p=>[p.id, +p.score]));
   let rzSort = localStorage.getItem('zz_rz_sort') || 'key';       // key|elo|name，作用于名册列表
   let rzDesc = localStorage.getItem('zz_rz_desc') === '1';        // 逆序=整体镜像
@@ -1925,14 +1930,15 @@ async function rosterModal(){
           <option value="elo"${rzSort==='elo'?' selected':''}>Elo</option>
           <option value="name"${rzSort==='name'?' selected':''}>名字</option></select>
         <button class="mini" id="rz_dir" style="width:26px;padding:2px 0" title="逆序">${rzDesc?'↑':'↓'}</button>
-        <button class="mini" data-all="0">清空</button></div>
+        <button class="mini" data-all="0">清空</button>
+        <button class="mini danger" id="rz_prune" ${RZMISS.size?'':'style="display:none"'} title="名册中权重文件已不存在的条目，一键移出">⚠ 清除缺失</button></div>
         <div class="rz-body" id="rz_list0"></div></div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
       <span class="hint" id="rz_msg" style="margin:auto 0"></span>
       <button class="primary" data-a="done">完成</button></div></div>`;
   document.body.appendChild(box);
-  const item=(k,dir)=>`<div class="rz-item" data-k="${esc(k)}" data-d="${dir}"><span>${chipDot(k)}</span><span class="mv">${dir? '→ 入册':'← 移出'}</span></div>`;
+  const item=(k,dir)=>`<div class="rz-item${dir===0&&RZMISS.has(k)?' rz-gone':''}" data-k="${esc(k)}" data-d="${dir}"><span>${chipDot(k)}${dir===0&&RZMISS.has(k)?'<span class="rz-miss" title="权重文件已不在磁盘上">⚠ 缺失</span>':''}</span><span class="mv">${dir? '→ 入册':'← 移出'}</span></div>`;
   const chipDot=id=>{const i=id.lastIndexOf('/');return `<span style="color:${netColor(id.slice(0,i))}">●</span> ${esc(pretty(id))}`;};
   const visibleCand=()=>{ const q=($('rz_q',box)?.value||$('rz_q')?.value||'').toLowerCase();
     return cand.filter(k=>!roster.has(k)).filter(k=>!q||k.toLowerCase().includes(q)); };
@@ -1960,6 +1966,11 @@ async function rosterModal(){
     if(e.target.id==='rz_dir'){ rzDesc=!rzDesc;
       try{ localStorage.setItem('zz_rz_desc', rzDesc?'1':'0'); }catch(err){}
       e.target.textContent = rzDesc?'↑':'↓'; paint(); return; }
+    if(e.target.id==='rz_prune'){ const gone=[...RZMISS].filter(k=>roster.has(k));
+      if(!gone.length) return;
+      await move(null,gone); gone.forEach(k=>RZMISS.delete(k));
+      const pb=box.querySelector('#rz_prune'); if(pb) pb.remove();
+      toast(`已清除缺失模型 (${gone.length})`); return; }
     const all=e.target.dataset?.all; if(all!==undefined){
       if(all==='0') await move(null,[...roster]); else { const t=visibleCand(); if(t.length) await move(t,null); } return; }
     const it=e.target.closest('.rz-item'); if(it)

@@ -74,6 +74,12 @@ class Arena:
         # 网络名升序、代数降序（数字序，mini/2 排在 mini/12 前会乱，这里大代在前）
         return sorted(out, key=lambda k: (k.rsplit('/', 1)[0], -int(k.rsplit('/', 1)[1])))
 
+    def missing(self) -> list[str]:
+        """名册/榜单里权重已从磁盘消失的选手（删 checkpoint 后的死条目）。
+        与 discover 同口径（含 m 档 legacy 根目录布局），返回升序键列表。"""
+        live = set(self.discover())
+        return sorted(k for k in self.rates if k not in live)
+
     def sync_roster(self, keys: list[str] | None) -> list[str]:
         """设定参赛名册并落 candidates.txt；keys=None 表示沿用现有名册（空则全发现）。"""
         if keys is None:

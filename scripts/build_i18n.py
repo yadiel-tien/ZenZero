@@ -23,6 +23,10 @@ OVERRIDE = {
     '滚轮缩放 · 拖动平移 · 双击复位': 'wheel zoom · drag pan · double-click resets',
     '拖动平移 · 双指缩放 · 双击复位': 'drag pan · pinch zoom · double-tap resets',
     '展开': 'expand', '收起': 'collapse', '样本': ' samples', '得': '', '分': '',
+    # 竞技场名册死条目（v2.4 后）
+    '⚠ 缺失': '⚠ missing', '⚠ 清除缺失': '⚠ purge missing', '已清除缺失模型': 'Missing models purged',
+    '名册中权重文件已不存在的条目，一键移出': 'Roster entries whose weight files no longer exist on disk',
+    '权重文件已不在磁盘上': 'Weight file no longer on disk',
     '引擎空闲 · 无推理流量': 'engine idle · no inference traffic',
     '等待推理返回': 'waiting for task', '当前自动值': 'current auto values',
     '自适应': 'adaptive', '设备自动': 'device auto', '优先': 'preferred',
