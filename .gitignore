@@ -9,11 +9,15 @@ build/
 .uv-cache/
 chess_cython.c
 chess_cython.html
+ichess_cython.c
+ichess_cython.html
 core/env/dpxq-99813games.pgns
 notes.md
 runs
 论文
 .idea
+# 根级散图区（AI 生图素材池，非工程资源；正式资源一律进 apps/assets）
+/assets/
 
 # Cython 安全构建的暂存目录（scripts/build_cython.py）
 core/env/.build_stage_*/
@@ -21,3 +25,11 @@ core/env/.build_stage_*/
 
 # 会话过程产物（验证截图/代码快照）
 .audit/
+
+# 国际象棋对拍金标准（scripts/gen_ichess_golden.py 可重生，勿入版本库）
+scripts/ichess_golden.json
+
+# 国际象棋 3D 贴图构建中间物（原 SVG 可从 Wikimedia 重下，见 scripts/build_ichess_pieces.py 头注）
+.pieces_src/
+.cb.json
+.cb.map

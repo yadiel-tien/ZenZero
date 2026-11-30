@@ -4,7 +4,44 @@
 表示版本 feature_version / 神经网络 profile / 模型代数 iteration）见 `docs/architecture.html`
 §5 篇「版本管理」与 `core/utils/version.py` 模块文档。
 
-## Unreleased
+## [2.4.0] - 2026-11-30
+
+**本版本主题：第三棋种「国际象棋」上线，三棋同框。** 🌍♞
+
+- 🏁 **国际象棋（International Chess）**：规则引擎 python-chess + 自研 C 位盘走法生成；19 面棋盘表示、4272 动作 ABI、浏览器 JS 棋规引擎跨端逐位对拍；象牙/乌木质感符号棋子、坐标记谱、升变浮层；人机对战协议走 `moves` 全量重放（走法历史跨端一致）；手机端大厅竖排适配与 U+FE0E 文本字形钉死。
+- ⚡ **MCTS 吞吐攻坚**：`ICState` 纯位置+键窗（象棋式，拷贝不再随棋龄线性，98µs→3.7µs）+ `ichess_cython` C 位盘合法着法引擎（17.9µs→1.9µs）——单叶扩展 130µs→14.7µs，**端到端 8.8×**，GPU 喂料率同级象棋。
+- 🎨 游戏大厅三卡统一质感；选中子白格可读性修复（描边+琥珀衬底）。
+- 🛡 常驻服务收编 systemd/baton 台账（`zen@zen-play`），杜绝换班误杀。
+- 📖 文档与双语站、i18n 词条同步；测试 20 套全绿，新增 `test_ichess_cython_exact`（≈2400 局面穷举对拍）。
+
+- **perf(ichess): ichess_cython——C 位盘合法着法引擎（象棋 chess_cython 同角色），单叶扩展再砍 7×**
+  （Daniel：选叶子仍然显著慢于中国象棋，继续）：python-chess legal_moves 纯 Python 生成器是
+  接完 ICState 后剩余大头（17.9µs/35 着）。新 `core/env/ichess_cython.pyx`：12×u64 位盘进、
+  4272 编码动作出（升变 pair 表由 Python 侧 PROMO_PAIRS 传入，单一事实源），伪合法生成 +
+  送将过滤全在 C（牵制/双将/ep/易位途经格/兵形越线全兜底，象棋 R2 语义同款）；
+  `freethreading_compatible=True`（查找表 import 期构建，运行期纯只读，同象棋约定），
+  构建并入 build_cython 暂存+原子替换管线（两个 .so 循环）。接入 `IC.get_valid_actions`
+  （try-import + 静默降级，象棋同款）。**实测 legal 17.9→1.9µs；单叶扩展循环 105→14.7µs
+  （7.1×，对象棋从 21×差距收至 ~3×）且成本恒定不随棋龄涨**。对拍：tests/test_ichess_cython_exact.py
+  （固定难例 + 30 局×每步全等 ~2400 局面，抓到并修掉马表畸行/王马不吃子/ep 方向与 rank 守卫/
+  黑易位车角索引四处真 bug——python-chess `castling_rights=int(SquareSet)` 是角格位掩码、
+  1.11 `chess.WHITE is True` 两个大坑均有注释钉死）；env 接线路径再验 1200 局面逐位=纯 Python；
+  js 对拍 276 面全绿、全仓测试绿、:5003 CPU 实例人机对战三轮零异常。
+  注：python 单遍版保留为降级路径（无 .so 环境仍可跑，慢 ~9×）。
+
+- **perf(ichess): ICState——国际象棋 state 改象棋式"纯位置+键窗"，MCTS 叶子扩展 98µs→3.7µs**
+  （Daniel：训练选叶耗时太高吞吐太低，参考中国象棋来做）：python-chess `Board.copy()` 连整局
+  undo 栈一起抄，成本随棋龄线性（实测 ply30=23µs/ply150=98µs/ply220=143µs），MCTS 每扩展一个
+  节点付一次——自对弈吞吐从开局 38.7 局/分一路衰减到 12.3，GPU 只吃到理论产能 2%。对齐象棋
+  三板斧：state 数组自带最近 6 盘窗口 → `ICState(chess.Board)` 恒不携历史（`copy(stack=False)`
+  0.8µs）+ 最近 18 半步 Zobrist 键窗（`pushed()` 统一滚动，virtual_step/重放/对局唯一入口）；
+  面[18]"第三次将至" → 窗口版键计数（象棋面[19][20] 同原则，数值域不变仍 v1）；全量规则判罚 →
+  五次重复自动判和（is_game_over 内置规则）改由键窗计数兜住（周期≤4 半步振荡全覆盖）。
+  对弈协议同步收编 BaseEnv 同名通道：`state_from_request`（ic=moves 全量重放，前端 G.history
+  悔棋已截断）与 `states_equal`（位置+键窗全等），play_api/ai_server 调用方零棋种分支。
+  实测：virtual_step 3.7µs 恒定、单叶扩展 ~130µs→~41µs（legal 枚举 15µs×2 为剩余大头，
+  cython 化留下一步）；test_ichess 19 项（新增协议+窗口语义 2 项）、全仓测试绿、
+  :5002 沙箱实例 playwright HvAI 三轮零异常。
 
 - **feat(i18n-ui): 控制台与对弈页英文支持（运行时翻译垫片）**（Daniel：控制台和游戏界面也增加英文支持）：
   `apps/web/js/i18n.js`（自动构建，勿手改）= 539 条 zh→en 词典 + 25 条数值模板 + MutationObserver 补翻
