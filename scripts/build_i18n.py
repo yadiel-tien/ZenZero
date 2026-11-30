@@ -58,6 +58,15 @@ OVERRIDE = {
     '训练控制台：监控 / 启动停止 / 资产管理': 'Training console: monitor / start-stop / assets',
     '留空 = 与网页同源（推荐：由 play_server 直接托管）': 'Leave blank = same origin as this page (recommended: served by play_server)',
     '托管': 'served',
+    # 国际象棋（第三个棋种）UI 文案（2026-11-14 手加；升变单字在 #board-wrap 内不译）
+    '国际象棋': 'Chess',      # 卡面主标用短名防溢出（13 字母单词撑爆 178px 卡）；小字保留全称 International Chess
+    '白方': 'White', '和棋': 'Draw',
+    '将杀': 'Checkmate', '逼和': 'Stalemate', '子力不足': 'Insufficient Material',
+    '五度重复': 'Fivefold Repetition', '75回合': 'Seventy-five moves',
+    # 补历史漏词条（对局页三棋种共用文案，EN 下一直中英混排）
+    '玩家一': 'Player One', '玩家二': 'Player Two',
+    '再来一局': 'Play Again',
+    '双人同屏 · 无需后端': '2P Local Shared Screen · no backend needed',
 
     '对': 'vs', '值': ' value', '构建': 'build', '版本': 'version', '文档集': 'docs',
     '环境': 'Environment', '训练管线': 'Training Pipeline', '推理引擎': 'Inference Engine',
