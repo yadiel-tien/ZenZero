@@ -44,6 +44,13 @@ a{color:var(--accent2)}
 .map table{border-collapse:collapse;width:100%;font-size:13.3px}
 .map th{text-align:left;background:#eef0e4;color:var(--accent2);border:1px solid var(--line);padding:6px 9px}
 .map td{border:1px solid var(--line);padding:6px 9px;vertical-align:top}
+.hero{width:100%;border-radius:14px;border:1px solid var(--line);display:block;margin:6px 0 10px;box-shadow:0 10px 26px rgba(28,28,28,.07)}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:13px;margin:18px 0}
+.boards>div{border:1px solid var(--line);background:#fffdf7;border-radius:12px;padding:16px 20px;transition:transform .12s, box-shadow .12s}
+.boards>div:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(28,28,28,.08)}
+.boards h3{margin:0 0 6px;font-size:16.5px}
+.boards p{margin:0;font-size:13.2px;color:var(--muted);line-height:1.7}
+.boards .tag{display:inline-block;font-family:monospace;font-size:11px;background:#eef0e4;border:1px solid var(--line);border-radius:4px;padding:0 6px;margin:8px 4px 0 0;color:#4d3a1a}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px 50px;border-top:1px solid var(--line)}
 .zh{font-size:.85em;color:var(--muted)}
   html{scroll-padding-top:58px}
@@ -66,7 +73,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px 5
 
 <header>
   <h1>ZenZero Documentation</h1>
-  <div class="sub">A high-performance AlphaZero board-game AI framework · design rationale · implementation details · API contracts</div>
+  <div class="sub">A high-performance AlphaZero board-game AI framework · Chinese Chess × Gomoku × International Chess · design rationale · implementation details · API contracts</div>
   <div style="margin-top:14px;font-size:13px">
     <a href="/" class="svc-link" style="color:#f0d9a8;text-decoration:none;border:1px solid rgba(240,217,168,.45);padding:4px 12px;border-radius:99px">← Play</a>
     <a href="/admin" class="svc-link" style="color:#e8dfc8;text-decoration:none;border:1px solid rgba(232,223,200,.35);padding:4px 12px;border-radius:99px;margin-left:8px">⚙ Console</a>
@@ -75,6 +82,30 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px 5
 </header>
 
 <main>
+
+<img class="hero" src="assets/hero-games-en.png" alt="Three games side by side: Chinese Chess, International Chess, Gomoku">
+
+<h2>Three boards, one loop</h2>
+<div class="boards">
+  <div>
+    <h3>🐉 Chinese Chess</h3>
+    <p>The flagship: full FIDE-of-the-East rule set (illegal moves, mate &amp; stalemate, threefold,
+      perpetual-check loss, 120-move clock) on a 26-plane tensor — trained to iteration 498.</p>
+    <span class="tag">2086 actions</span><span class="tag">epoch 2</span><span class="tag">Cython core</span>
+  </div>
+  <div>
+    <h3>⚫ Gomoku</h3>
+    <p>15×15 connection game with forbidden-rule-free simplicity and fearsome search economy;
+      also served over the Gomocup protocol to any compatible GUI. Iteration 177 and counting.</p>
+    <span class="tag">225 actions</span><span class="tag">Gomocup</span><span class="tag">WDL head</span>
+  </div>
+  <div>
+    <h3>♞ International Chess <span style="color:var(--ok);font-size:11.5px">NEW in v2.4</span></h3>
+    <p>Rules by python-chess with a hand-written C bitboard move generator on the hot path:
+      4272-action ABI, JS-parity frontend, self-play up to iteration 149.</p>
+    <span class="tag">4272 actions</span><span class="tag">ICState keys window</span><span class="tag">leaf 14.7µs</span>
+  </div>
+</div>
 
 <div class="abstract">
   <b class="t">PREFACE</b>
@@ -103,7 +134,8 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px 5
     <div class="t">ChineseChess Environment</div>
     <div class="d">state array &amp; history window · viewpoint normalisation · the 2086-action ABI · legal-move rule engine
       (suicide filter / mate &amp; stalemate / threefold repetition / perpetual check / clocks) · 26-plane board representation ·
-      feature-epoch coexistence. The single source of truth for rules — human, self-play, gauntlet and arena all share one implementation.</div>
+      feature-epoch coexistence. The single source of truth for rules — human, self-play, gauntlet and arena all share one implementation.
+      Gomoku and International Chess implement the same <code>BaseEnv</code> protocol (225 / 4272 actions).</div>
     <span class="k">core/env/chess.py</span><span class="k">chess_cython.pyx</span><span class="k">rule_ctx.py</span>
   </a>
 
@@ -171,7 +203,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px 5
 ④ Major incidents and revised judgements are recorded in the relevant chapter as “measured / negative result / regression-covered”.</p>
 
 
-<footer>ZenZero · docs overview · 2026-11 · corresponds to v2.3.0 · online: http://&lt;host&gt;:5000/docs/ or GitHub Pages · offline: open this file in a browser</footer>
+<footer>ZenZero · docs overview · 2026-11 · corresponds to v2.4.0 · online: http://&lt;host&gt;:5000/docs/ or GitHub Pages · offline: open this file in a browser</footer>
 </main>
 <script>
 (function () {

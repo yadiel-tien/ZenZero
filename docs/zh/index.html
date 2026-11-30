@@ -39,6 +39,13 @@ a{color:var(--accent2)}
 .map table{border-collapse:collapse;width:100%;font-size:13.3px}
 .map th{text-align:left;background:#eef0e4;color:var(--accent2);border:1px solid var(--line);padding:6px 9px}
 .map td{border:1px solid var(--line);padding:6px 9px;vertical-align:top}
+.hero{width:100%;border-radius:14px;border:1px solid var(--line);display:block;margin:6px 0 10px;box-shadow:0 10px 26px rgba(28,28,28,.07)}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:13px;margin:18px 0}
+.boards>div{border:1px solid var(--line);background:#fffdf7;border-radius:12px;padding:16px 20px;transition:transform .12s, box-shadow .12s}
+.boards>div:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(28,28,28,.08)}
+.boards h3{margin:0 0 6px;font-size:16.5px}
+.boards p{margin:0;font-size:13.2px;color:var(--muted);line-height:1.7}
+.boards .tag{display:inline-block;font-family:monospace;font-size:11px;background:#eef0e4;border:1px solid var(--line);border-radius:4px;padding:0 6px;margin:8px 4px 0 0;color:#4d3a1a}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px 50px;border-top:1px solid var(--line)}
 
   /* —— 体例统一：锚点偏置 / 窄屏表格 / 公式横滚 / 打印 —— */
@@ -62,7 +69,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px 5
 
 <header>
   <h1>ZenZero 文档集</h1>
-  <div class="sub">高性能 AlphaZero 棋类 AI 框架 · 设计思想 · 实现细节 · 接口契约</div>
+  <div class="sub">高性能 AlphaZero 棋类 AI 框架 · 中国象棋 × 五子棋 × 国际象棋 · 设计思想 · 实现细节 · 接口契约</div>
   <div style="margin-top:14px;font-size:13px">
     <a href="/" class="svc-link" style="color:#f0d9a8;text-decoration:none;border:1px solid rgba(240,217,168,.45);padding:4px 12px;border-radius:99px">← 返回对弈</a>
     <a href="/admin" class="svc-link" style="color:#e8dfc8;text-decoration:none;border:1px solid rgba(232,223,200,.35);padding:4px 12px;border-radius:99px;margin-left:8px">⚙ 训练控制台</a>
@@ -74,6 +81,30 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px 5
 </header>
 
 <main>
+
+<img class="hero" src="../assets/hero-games-zh.png" alt="三棋并立：中国象棋 · 国际象棋 · 五子棋">
+
+<h2>三种棋，一条流水线</h2>
+<div class="boards">
+  <div>
+    <h3>🐉 中国象棋</h3>
+    <p>旗舰棋种：官方口径全套规则（送将非法、将死/困毙、三次重复、长将判负、120 步时钟），
+      26 面棋盘表示，已练至第 498 代。</p>
+    <span class="tag">2086 动作</span><span class="tag">epoch 2</span><span class="tag">Cython 核心</span>
+  </div>
+  <div>
+    <h3>⚫ 五子棋</h3>
+    <p>15 路连珠，落子经济与搜索深度兼备；同时以 Gomocup 协议对外，Piskvork 等 GUI 可直接对弈。
+      已练至第 177 代。</p>
+    <span class="tag">225 动作</span><span class="tag">Gomocup</span><span class="tag">WDL 三头</span>
+  </div>
+  <div>
+    <h3>♞ 国际象棋 <span style="color:var(--ok);font-size:11.5px">v2.4 新增</span></h3>
+    <p>规则引擎 python-chess，热路径手写 C 位盘着法生成：4272 动作 ABI、浏览器 JS 逐位对拍、
+      单叶扩展 14.7µs，已练至第 149 代。</p>
+    <span class="tag">4272 动作</span><span class="tag">ICState 键窗</span><span class="tag">C 位盘引擎</span>
+  </div>
+</div>
 
 <div class="abstract">
   <b class="t">引　言</b>
@@ -99,8 +130,9 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px 5
     <div class="t">象棋环境（ChineseChess Env）</div>
     <div class="d">state 数组与历史窗口 · 视角归一 · 2086 动作 ABI · 合法着法制规则引擎
       （送将过滤 / 将死困毙 / 三次重复 / 长将 / 时钟）· 26 面棋盘表示 · feature epoch 多版本共存。
-      对局规则的单一事实源——人机、自博弈、擂台、竞技场全部走同一份判定。</div>
-    <span class="k">core/env/chess.py</span><span class="k">chess_cython.pyx</span><span class="k">rule_ctx.py</span>
+      对局规则的单一事实源——人机、自博弈、擂台、竞技场全部走同一份判定。
+      五子棋与国际象棋实现同一 <code>BaseEnv</code> 协议（225 / 4272 动作）。</div>
+    <span class="k">core/env/chess.py</span><span class="k">chess_cython.pyx</span><span class="k">ichess_cython.pyx</span><span class="k">rule_ctx.py</span>
   </a>
 
   <a href="mcts.html">
@@ -165,7 +197,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px 5
 ③ 每篇末列代码路径与对应测试套件，文档与代码冲突时以代码为准、差异以代码为准，欢迎经 issue 指正；
 ④ 关键故障与改判均已在对应篇正文以「实测/负结果/回归覆盖」形式落档。</p>
 
-<footer>ZenZero · 文档集总览 · 2026-11 · 对应 v2.3.0 · 在线：http://&lt;主机&gt;:5000/docs/ · 离线：浏览器直接打开本文件</footer>
+<footer>ZenZero · 文档集总览 · 2026-11 · 对应 v2.4.0 · 在线：http://&lt;主机&gt;:5000/docs/ · 离线：浏览器直接打开本文件</footer>
 </main>
 <script>try{if(localStorage.getItem('zz_lang')==='en'&&!/[?&]nolang/.test(location.search))location.replace('../index.html');}catch(e){}</script>
 <script>

@@ -1,137 +1,167 @@
-# ZenZero · A High-Performance AlphaZero Framework for Board Games
+<div align="center">
 
-[**中文**](readme.md) ｜ **English**
+# ZenZero
 
-A general AlphaZero framework for board games, currently supporting **Chinese Chess (Xiangqi)** and **Gomoku (Five-in-a-Row)**. Python 3.14 free-threading (nogil) + a Cython core + dynamic batched inference take the whole loop — *self-play data generation → training → challenger promotion* — down to a single machine, fully playable from the web.
+**A self-contained AlphaZero loop on a single machine — Chinese Chess × Gomoku × International Chess**
 
-> 📖 **Docs**: <https://yadiel-tien.github.io/ZenZero/> (six chapters · Chapter 1 “How to Use” gets you running · an [English edition](docs/index.html) of the overview and Chapter 1 is available)
+[![version](https://img.shields.io/badge/version-2.4.0-c79a3c)](https://github.com/yadiel-tien/ZenZero/releases)
+[![python](https://img.shields.io/badge/python-3.14t--nogil-3776ab)](#quick-start)
+[![license](https://img.shields.io/badge/license-MIT-2f6f4f)](LICENSE)
+[![docs](https://img.shields.io/badge/docs-online-5b7fa6)](https://yadiel-tien.github.io/ZenZero/)
 
-![Playing](docs/assets/playing.png)
+[中文](readme.md) ｜ [**English**](README_en.md)
 
-## Highlights
+![Three games in play](docs/assets/hero-games-en.png)
 
-- **Truly parallel self-play** — dozens of MCTS threads run across CPU cores, unshackled from the GIL.
-- **High-throughput inference engine** — dynamic batching with an adaptive collection window; CPU mode runs multiple parallel workers (default `cores/4`, overridable via `ZZ_INFER_WORKERS`); on an i9-14900K, 8 concurrent games measure +54% over a single worker. Training and playing share one process — queue communication, zero sockets, zero pickling.
-- **Cython-accelerated core** — move generation, legality checks and five-in-a-row detection are C-grade, roughly 30× faster search; falls back to pure Python automatically when `.so` files are missing.
-- **One process, every entry point** — `python main.py` serves the web game, the training console (`/admin`) and the documentation site (`/docs`).
-- **One source of truth for the rules** — human games, self-play and the arena share a single implementation; the browser-side JS rules engine is bit-for-bit aligned with `core/env` action encoding, guaranteed by snapshot-level differential tests.
+Self-play data generation → iterative neural training → challenger promotion — an evolution loop
+that needs no cluster and no ops. One `python main.py` serves the game UI, the training console
+and the docs site.
 
-## Quick start
+</div>
 
-**1. Environment** ([uv](https://docs.astral.sh/uv/) recommended, one `.venv`, dependency-free frontend):
+## 🎴 Three games, one pipeline
+
+| | 🐉 Chinese Chess | ⚫ Gomoku | ♞ International Chess `new in 2.4` |
+|---|---|---|---|
+| **Rules engine** | Custom Cython (FIDE-of-the-East: illegal moves, checkmate/stalemate, threefold, perpetual-check loss) | Custom Cython line detection | python-chess + custom C bitboard move generator |
+| **Action space** | 2086 | 225 | 4272 |
+| **Board tensor** | 26 planes (epoch 2) | 20 planes (epoch 1) | 19 planes |
+| **Trained so far** | gen **498** (m, 256×15) | gen **177** (s) | gen **149** (s) |
+| **External play** | Web / CLI | Web / CLI / **Gomocup** (Piskvork-compatible) | Web / CLI |
+
+One shared `BaseEnv` protocol, one MCTS, one inference engine — adding a new board game means
+writing an environment adapter plus a web UI (see [below](#-adding-a-new-game)).
+
+## ✨ Highlights
+
+- **Truly parallel self-play** — Python 3.14 free-threading (nogil): dozens of MCTS threads run on real cores, no GIL queue.
+- **High-throughput inference** — dynamic batching + adaptive batching window + batched virtual loss; multi-worker CPU mode (measured +54% with 8 concurrent games on an i9-14900K). Training and play talk through in-process queues — zero socket/pickle overhead.
+- **C-grade hot paths** — ~30× search speedup for Chinese Chess via Cython; International Chess `ICState` (position + key window) plus a C bitboard engine cut one leaf expansion from 130µs to **14.7µs (8.8×)**, so the GPU is no longer starved by the CPU. Auto-fallback to pure Python when `.so` builds are absent.
+- **Single source of rules truth** — human-vs-AI, self-play and the arena share one move/terminal adjudication; the in-browser JS rules engine is **bit-for-bit aligned** with `core/env`, guarded by snapshot-diff tests and an exhaustive ~2400-position parity suite.
+- **Instant fun** — ink-wash procedural boards, native notation (炮八平五 / SAN), win-rate tri-bars, sound effects, undo/resign; works on phones and tablets over LAN. Falls back to CPU inference when VRAM is tight — the UI never notices.
+- **Fully observable training** — `/admin` console: one-click start/stop, live throughput/loss/policy-KL/promotion win rate, checkpoint & buffer management, ELO arena, per-process VRAM attribution.
+
+## 🚀 Quick start
+
+**1. Environment** ([uv](https://docs.astral.sh/uv/) required; one `.venv`, zero frontend build):
 
 ```bash
-uv venv -p cpython-3.14t .venv          # no 3.14t? use -p 3.14 — only multi-thread throughput suffers
+uv venv -p cpython-3.14t .venv          # plain 3.14 works too; only multi-threading throughput suffers
 source .venv/bin/activate
 uv pip install -r requirements-backend.txt --extra-index-url https://download.pytorch.org/whl/cu132
 ```
 
-**2. Model weights** (optional — strong play without training): grab `.pt` files from [Releases](https://github.com/yadiel-tien/ZenZero/releases); the highest iteration number is always taken as best:
+**2. Model weights** (optional — skip if you plan to train; download strong play from
+[Releases](https://github.com/yadiel-tien/ZenZero/releases); the highest-numbered checkpoint wins):
 
 ```text
-data/ChineseChess/   # e.g. checkpoint_498.pt
-data/Gomoku/         # e.g. checkpoint_141.pt
+data/ChineseChess/          # e.g. checkpoint_498.pt
+data/Gomoku/                # e.g. checkpoint_177.pt
+data/InternationalChess/s/  # e.g. checkpoint_149.pt
 ```
 
-**3. Run**:
+**3. (Optional) build the Cython extensions**:
 
 ```bash
-python main.py                          # 127.0.0.1:5000 by default; --host 0.0.0.0 exposes the LAN
+python scripts/build_cython.py            # staging build + atomic swap, safe mid-training
+python scripts/build_cython.py --check    # verify existing .so only
 ```
 
-Open `http://<host>:5000/` to play, `/admin` to manage training.
+**4. Run**:
 
-## Playing
+```bash
+python main.py                            # 127.0.0.1:5000 by default; --host 0.0.0.0 for LAN
+```
 
-Three picks to start a game: game → mode (human vs AI / two players one screen / AI-vs-AI spectate) → model. Model selection is a two-level cascade: first the **network** (s/m/l plus custom names), then the **iteration** within it.
+Open `http://<host>:5000/` to play, `/admin` for training, `/docs` for the manual.
 
-![Model picker](docs/assets/launcher-model.png)
+## 🎮 Play
 
-Before the game you can tune:
+Three clicks: pick a game → pick a mode (**vs AI / 2P local / AI vs AI spectate**) → pick a model.
+Model selection is a two-level cascade: neural network size (s/m/l or custom), then the iteration.
 
-- **Per-move clock** (30–300 s, default 100 s): humans flagged for time, the AI never.
-- **AI settings** popover: per-AI **simulation count** (MCTS depth) and **sampling temperature** (move randomness; 0 = always strongest).
+![Game launcher](docs/assets/launcher-game.png)
 
-![AI settings](docs/assets/ai-settings.png)
+![Game screen](docs/assets/playing.png)
 
-The board is procedurally drawn ink-wash SVG, with Chinese-style notation (炮八平五), dual win-rate bars, thinking animations and full sound; the ⋯ menu offers **undo** (pair-wise in human games) and **resign**. Phones and tablets on the same network just visit the URL. Two-player mode is purely local and works without the AI service. If the GPU runs out of memory the backend drops to CPU inference — still perfectly playable.
+Before the game: per-move timeout for humans (30–300s, flag falls on expiry; AI untimed);
+per-AI MCTS simulations and sampling temperature (0 = always strongest move).
 
-## Training
+![International Chess](docs/assets/playing-ichess.png)
 
-Recommended via the console: `/admin` → Training tab — review game / network / parameters, one click start/stop. The Monitor tab streams throughput, loss, policy KL, win rate and hardware curves; Assets manages checkpoints, experience pools and run dirs; Tools hosts piskvork (Gomocup protocol server), batch sweeps and the Cython builder; arena matches start from the Arena tab.
+2P local shared screen runs entirely in the browser — no engine needed. AI vs AI supports
+different iterations on each side; the ⋯ menu offers undo (pair-wise in vs-AI) and resign.
+
+## 🏋️ Training
+
+Recommended route is the console: `/admin` → Train tab — verify game/network/parameters, one click
+start/stop. The Monitor tab charts throughput, losses, policy KL and challenger win rate live; Assets
+manages checkpoints, buffers and runs; Tools hosts the piskvork server (Gomocup), batch sweeps and
+the Cython builder; the Arena tab runs ELO matchups.
 
 ![Training console](docs/assets/admin-monitor.png)
 
-Bare command (equivalent to the console, single process):
+Raw command (identical to the console, single process):
 
 ```bash
 python -X gil=0 -m scripts.train_server
 ```
 
-Keep `-X gil=0`: the first forward lazily imports triton and would re-enable the GIL; with it off, multi-threaded MCTS is only pretending. The three stop semantics (stop-after-round / graceful / kill now) are detailed in docs §5.
+Keep `-X gil=0`: the first forward lazily imports triton, which would re-enable the GIL.
+Three stop semantics (after-round / graceful / kill) are documented in §5.
 
-Cython build (optional, big search speedup):
+## 🖥 Devices
 
-```bash
-python scripts/build_cython.py            # staged compile + atomic swap — safe even mid-training
-python scripts/build_cython.py --check    # verify existing .so files only
-```
+`auto` probes `CUDA > XPU > MPS > DirectML > NPU > CPU`; force with `ZZ_DEVICE=cuda:0 / mps / cpu`.
+An explicitly requested unavailable device errors out loudly — no silent slowdown.
 
-## Device support
-
-`auto` by default: `CUDA > XPU > MPS > DirectML > NPU > CPU`; pin manually with `ZZ_DEVICE=cuda:0 / mps / cpu`. An explicitly requested unavailable device fails loudly — no silent slowdowns.
-
-| Device | torch install | Training | Playing |
+| Device | torch install | Training | Play |
 | :--- | :--- | :--- | :--- |
 | NVIDIA | `--index-url .../whl/cu132` | ★★★★★ | ★★★★★ |
 | AMD ROCm / Intel Arc | `.../whl/rocm6.4` / `.../whl/xpu` | ★★★★ | ★★★★★ |
 | Apple silicon (MPS) | PyPI default | ★★ | ★★★★ |
-| CPU only | PyPI default | ★ | ★★★ (workers fill all cores) |
+| CPU only | PyPI default | ★ | ★★★ (multi-worker fills cores) |
 
-Checkpoints are device-portable: weights trained on NVIDIA play fine on a Mac or CPU.
+Checkpoints are device-portable: train on NVIDIA, play on a Mac.
 
-## Other ways to play
+## 🧩 More ways to play
 
 ```bash
-python -m scripts.cli_play              # terminal match, in-process engine
-python -m scripts.piskvork_server      # Gomocup protocol (Piskvork GUI compatible, port 12345)
-python -m scripts.arena                 # ELO ladder (write candidate iterations into data/<Game>/rates/candidates.txt)
+python -m scripts.cli_play              # terminal game with in-process engine
+python -m scripts.piskvork_server       # Gomocup protocol server (Piskvork GUI etc., port 12345)
+python -m scripts.arena                 # ELO ladder (candidates in data/<Game>/rates/candidates.txt)
 ```
 
-## Project layout
+## 📁 Project layout
 
 ```text
 ZenZero/
-├── core/        # environments, MCTS, networks, players (env/mcts/network/player/utils)
-├── services/    # inference engine, training, console, monitoring
-├── apps/        # web frontends (game/console) and assets, zero build step
-├── docs/        # documentation site (static HTML; English at root, Chinese under docs/zh/)
+├── core/        # env, MCTS, networks, players
+├── services/    # inference engine, training, admin console, monitoring
+├── apps/        # web frontend (game + console) and assets, zero build step
+├── docs/        # bilingual static docs site
 ├── scripts/     # entry points and build tools
-├── tests/       # regression suites (13, no external framework)
-└── data/        # models, experience pools, game records, ELO data
+├── tests/       # 24 regression modules, no external framework
+└── data/        # models, buffers, opening books, ELO data
 ```
 
-## Documentation (docs/)
+## 📖 Docs
 
-Six chapters — a getting-started manual plus five design articles. Read them in a browser or at `http://<host>:5000/docs/` (site root is English; Chinese original under `docs/zh/`):
+Six design articles plus a usage manual, bilingual — open in a browser or via
+`http://<host>:5000/docs/`: [§1 Usage](docs/usage.html) ·
+[§2 Board Environments](docs/xiangqi-env.html) · [§3 MCTS & Virtual Loss](docs/mcts.html) ·
+[§4 Inference Engine](docs/inference-engine.html) · [§5 Training Pipeline](docs/training.html) ·
+[§6 Architecture & API](docs/architecture.html) · [中文站](docs/zh/index.html)
 
-| Chapter | Contents |
-| :--- | :--- |
-| [§1 How to Use](docs/usage.html) | three-step quick start, install & build, console, troubleshooting, tests ([中文](docs/zh/usage.html)) |
-| [§2 ChineseChess Environment](docs/xiangqi-env.html) | state encoding, 2086-action ABI, legal-move rule engine, 26-plane representation, feature epochs ([中文](docs/zh/xiangqi-env.html)) |
-| [§3 MCTS & Virtual Loss](docs/mcts.html) | PUCT, batched virtual loss, barrier-free pipeline, π & temperature, measured 5.8k→60k req/s ([中文](docs/zh/mcts.html)) |
-| [§4 Inference Engine](docs/inference-engine.html) | four-stage thread pipeline, adaptive batching, symmetry augmentation, device consistency, multi-model hub ([中文](docs/zh/inference-engine.html)) |
-| [§5 Training Pipeline](docs/training.html) | the big loop, sims ramp, holdout set, CE = KL + entropy, stop semantics ([中文](docs/zh/training.html)) |
-| [§6 Architecture & APIs](docs/architecture.html) | process topology, repo tour, full env-var table, play/console API contracts ([中文](docs/zh/architecture.html)) |
+## 🔌 Adding a new game
 
-> **Feature epoch 2 (2026-10)**: Xiangqi rules upgraded to the official code (moving into check is illegal; checkmate and stalemate are losses; draw by threefold repetition; perpetual check loses; 120-move clock) and the board representation re-laid out to 26 planes. Old models keep playing under their birth epoch; after the switch training resumes from a fresh network automatically. Regression: `tests/test_chess_rules.py` (21 checks).
+1. **Environment** — subclass `BaseEnv` in `core/env/env.py` and implement the shared protocol
+   (`virtual_step` / `get_valid_actions` / `convert_to_network` / `check_winner`, plus
+   `state_from_request` / `states_equal` for online play). MCTS and services need zero changes.
+2. **Config** — define a `GameConfig` in `core/utils/config.py`.
+3. **Frontend** — add the web UI under `apps/web/`, porting the rules to JS with the same
+   snapshot-parity constraints as `env-chess.js` / `env-ichess.js`.
 
-## Adding a new game
-
-1. **Environment**: subclass `BaseEnv` in `core/env/env.py`.
-2. **Config**: add a `GameConfig` in `core/utils/config.py`.
-3. **Frontend**: implement the web UI under `apps/web/`, porting the rules engine to JS with bit-level parity (see the differential-testing constraints in `apps/web/js/env-chess.js`).
-
-## License
+## 📄 License
 
 [MIT License](LICENSE)
