@@ -111,7 +111,7 @@ class AIServer(Player):
             reuse = False
             if last_action >= 0:
                 try:  # 对手这着可能不在我们探索过的 child 集里（没探到就是没有），容错重建
-                    reuse = np.array_equal(state, self.mcts.root.get_child(last_action).state)
+                    reuse = self.env_class.states_equal(state, self.mcts.root.get_child(last_action).state)
                 except ValueError:
                     reuse = False
             if reuse:  # state匹配，向下裁剪树

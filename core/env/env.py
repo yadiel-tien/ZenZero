@@ -26,6 +26,20 @@ class BaseEnv(ABC):
         self.steps: int = 0
 
     @classmethod
+    def states_equal(cls, a, b) -> bool:
+        """两份 state 是否同一局面（对弈服务端判断 MCTS 树可否复用）。
+        默认：numpy 盘面逐元素比较（象棋/五子棋）。state 非数组的棋种覆写之；
+        调用方只认这一个名字，不做类型分支。"""
+        return bool(np.array_equal(a, b))
+
+    @classmethod
+    def state_from_request(cls, data: dict):
+        """对弈服务 /update 请求体 → state。默认：array 字段即盘面（象棋/五子棋）。
+        state 是对象（如国际象棋 chess.Board，数组载不动走法历史）的棋种覆写为
+        从协议字段重建；调用方只认这一个名字，不做棋种分支。"""
+        return np.array(data['array'], dtype=np.int32)
+
+    @classmethod
     @abstractmethod
     def handle_human_input(cls, state: NDArray, last_action: int, player_to_move: int) -> int:
         """无UI的情况下，通过控制台交互，将用户输入转换为动作输出"""
