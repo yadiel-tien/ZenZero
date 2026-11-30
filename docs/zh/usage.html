@@ -222,7 +222,7 @@ for t in tests/test_*.py; do echo "== $t"; ZZ_DEVICE=cpu .venv/bin/python "$t" |
 
 <footer>ZenZero 文档集 · §1 如何使用 · 2026-11 · 命令与 README、代码注释冲突时，以后两者为准</footer>
 </main>
-<script>try{if(localStorage.getItem('zz_lang')==='en'&&!/[?&]nolang/.test(location.search))location.replace('../usage.html');}catch(e){}</script>
+<script>try{localStorage.setItem('zz_lang','zh')}catch(e){}</script>
 <script>
 (function () {
   var hide = function () { document.querySelectorAll('.svc-link').forEach(function (a) { a.style.display = 'none'; }); };
