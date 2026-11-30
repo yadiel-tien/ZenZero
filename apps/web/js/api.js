@@ -61,7 +61,10 @@
     setup: (modelId, envClass, profile, opts) => post('setup',
       { model_id: modelId, env_class: envClass, profile, ...(opts || {}) }, 180000),
     // 单步 MCTS 在 CPU 上可能需要几分钟，超时放宽避免误报"服务异常"
-    update: (pid, array, action, playerToMove) => post('update', { pid, array, action, player_to_move: playerToMove }, 900000),
+    // moves：国际象棋专属（国际象棋 state=chess.Board 无法用数组承载，服务端按本局
+    // 完整动作序列从初始局重放重建，含重复局面历史）；array 对它无意义，传 null
+    update: (pid, array, action, playerToMove, moves) => post('update',
+      { pid, array, action, player_to_move: playerToMove, ...(moves ? { moves } : {}) }, 900000),
     getAction: (pid) => post('get_action', { pid }, 60000),
     reset: (pid) => post('reset', { pid }),
     heartbeat: (pid) => post('heartbeat', { pid }, 10000)

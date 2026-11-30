@@ -47,6 +47,12 @@
       sides: ['黑方', '白方'], sideCls: ['si-black', 'si-white'],
       winImgs: ['black_win.png', 'white_win.png', 'draw_win.png'],
       pieceSize: 33
+    },
+    InternationalChess: {
+      label: '国际象棋', rows: 8, cols: 8, grid: 67.5,
+      sides: ['白方', '黑方'], sideCls: ['si-white', 'si-black'],
+      winImgs: null,   // 无结算图 → 终局横幅走大 Unicode 字形兜底（见 finishGame）
+      pieceSize: 67
     }
   };
   const TIME_OPTIONS = [30, 60, 100, 180, 300];   // 每步超时可选值（秒），开局前可设置
@@ -171,9 +177,35 @@
   }
   function px2grid(px, py) {
     const cfg = GAMES[G.name];
+    if (G.name === 'InternationalChess') return icPxToLogic(px, py);
     const col = Math.round((px - CENTER.x) / cfg.grid + (cfg.cols - 1) / 2);
     const row = Math.round((py - CENTER.y) / cfg.grid + (cfg.rows - 1) / 2);
     return (col >= 0 && col < cfg.cols && row >= 0 && row < cfg.rows) ? [row, col] : null;
+  }
+  /* ---- 国际象棋显示几何（8×8 方格，540px 棋盘左上角 (30,130)，格 67.5） ----
+   * 逻辑坐标 (r,c)：python-chess 方形编号语义，r=rank 索引（0=第1横线）、c=文件（0=a）。
+   * 玩家恒下方执白视角：默认第8横线在屏幕顶部；黑方人类（⇅ 换边后 players[0]=AI=白）
+   * 时整板 180° 翻转，仅显示层映射，状态与编码不变。 */
+  const IC = { x0: 30, y0: 130, cell: 67.5 };
+  function icFlipped() {
+    return !!G && G.name === 'InternationalChess' &&
+      G.mode === 'HvAI' && G.players[0].type === 'ai' && G.players[1].type === 'human';
+  }
+  function icLogicToDisp(r, c) {
+    return icFlipped() ? [r, 7 - c] : [7 - r, c];
+  }
+  function icPxToLogic(px, py) {
+    const dc = Math.floor((px - IC.x0) / IC.cell), dr = Math.floor((py - IC.y0) / IC.cell);
+    if (dc < 0 || dc > 7 || dr < 0 || dr > 7) return null;
+    return icFlipped() ? [dr, 7 - dc] : [7 - dr, dc];
+  }
+  function icDispToLogic(dr, dc) {
+    return icFlipped() ? [dr, 7 - dc] : [7 - dr, dc];
+  }
+  function icCellPx(dr, dc) { return { x: IC.x0 + dc * IC.cell, y: IC.y0 + dr * IC.cell }; }
+  const IC_UCI_CH = 'abcdefgh';
+  function icUci(from, to) {
+    return IC_UCI_CH[from % 8] + (1 + Math.floor(from / 8)) + IC_UCI_CH[to % 8] + (1 + Math.floor(to / 8));
   }
   function ev2stage(e) {
     const rect = $('board-wrap').getBoundingClientRect();
@@ -189,6 +221,9 @@
     G.lastPlaced = null;
     if (G.name === 'ChineseChess') {
       G.state = ChessEnv.initialState();
+    } else if (G.name === 'InternationalChess') {
+      G.state = IchessEnv.initialState();
+      G.promoPending = null;
     } else {
       G.board = GomokuEnv.initialState();
     }
@@ -410,7 +445,7 @@
             temp: parseFloat(this.selTemp[1].value) || 0 }
         ],
         aiBusy: false, token: 0, scale: 1,
-        hover: null, winStones: []
+        hover: null, winStones: [], promoPending: null
       };
       newGameEnv();
       if (G.expose) window.__zz = G;
@@ -453,7 +488,9 @@
     $('p-subtitle').textContent = cfg.label + ' · ' +
       ({ HvH: '双人同屏 · 无需后端', HvAI: '人机对战', AIvAI: 'AI 观战' })[G.mode];
     $('board-wrap').classList.toggle('gomoku', G.name === 'Gomoku');
-    $('board-img').src = G.name === 'ChineseChess' ? 'assets/graphics/chess/board.svg' : 'assets/graphics/gomoku/board.jpeg';
+    $('board-wrap').classList.toggle('ichess', G.name === 'InternationalChess');
+    $('board-img').src = G.name === 'ChineseChess' ? 'assets/graphics/chess/board.svg'
+      : G.name === 'Gomoku' ? 'assets/graphics/gomoku/board.jpeg' : '';
     if (G.mode === 'HvH') { const d = $('p-device'); if (d) { d.classList.add('hidden'); d.innerHTML = ''; } }
     $('wr-label-0').textContent = cfg.sides[0] + '视角';
     $('wr-label-1').textContent = cfg.sides[1] + '视角';
@@ -585,10 +622,141 @@
     i.draggable = false;
     return i;
   }
+  /* ================= 国际象棋渲染 ================= */
+  // 质感符号方案：Unicode 棋字 + 渐变字面/描边光（CSS .ic-pw/.ic-pb），不走贴图管线
+  const IC_GLYPH = {
+    w: ['♙', '♘', '♗', '♖', '♕', '♔'],
+    b: ['♟', '♞', '♝', '♜', '♛', '♚']
+  };
+  // U+FE0E 文本记号：强制 iOS/Android 走单色文本字形——彩色 emoji 棋子会无视渐变描边与选中态
+  const icGlyph = (kind) => kind < 0 ? '' : ((kind < 6 ? IC_GLYPH.w[kind] : IC_GLYPH.b[kind - 6]) + '\uFE0E');
+
+  function renderIchess(under, pieces, over) {
+    pieces.innerHTML = '';                                  // 国际象棋整层重建（显示翻转下棋子身份不可靠配对）
+    const layer = IchessEnv.boardLayer(G.state);   // 白视角显示盘：下标 = (7-rank)*8+file
+    let lastFrom = -1, lastTo = -1;
+    if (G.history.length) {
+      const lm = IchessEnv.action2move(G.history[G.history.length - 1].action);
+      lastFrom = lm[0]; lastTo = lm[1];
+    }
+    let chkKing = -1;
+    if (IchessEnv.isCheck(G.state, G.state.turn)) chkKing = IchessEnv.findKing(G.state.b, G.state.turn);
+    const frag = document.createDocumentFragment();
+    for (let dr = 0; dr < 8; dr++) {
+      for (let dc = 0; dc < 8; dc++) {
+        const q = icCellPx(dr, dc);
+        const [lr, lc] = icDispToLogic(dr, dc);
+        const sq = lr * 8 + lc;                          // 逻辑格号（python-chess 编号）
+        const cell = document.createElement('div');
+        cell.className = 'ic-cell ' + (((dr + dc) & 1) ? 'ic-dark' : 'ic-light');
+        cell.style.left = q.x + 'px'; cell.style.top = q.y + 'px';
+        if (sq === lastFrom || sq === lastTo) cell.classList.add('ic-last');
+        if (sq === chkKing) cell.classList.add('ic-chk');
+        if (G.selected && G.selected[0] === lr && G.selected[1] === lc) cell.classList.add('ic-sqsel');
+        frag.appendChild(cell);
+      }
+    }
+    // 坐标微字：文件字母贴底行格右下、横线数字贴左列格左上（随视角自动换面）
+    for (let i = 0; i < 8; i++) {
+      let [r, c] = icDispToLogic(7, i);
+      let q = icCellPx(7, i);
+      const bf = document.createElement('span');
+      bf.className = 'ic-coord'; bf.textContent = 'abcdefgh'[c];
+      bf.style.left = (q.x + IC.cell - 13) + 'px'; bf.style.top = (q.y + IC.cell - 14) + 'px';
+      frag.appendChild(bf);
+      [r, c] = icDispToLogic(i, 0);
+      q = icCellPx(i, 0);
+      const br = document.createElement('span');
+      br.className = 'ic-coord'; br.textContent = String(r + 1);
+      br.style.left = (q.x + 3) + 'px'; br.style.top = (q.y + 2) + 'px';
+      frag.appendChild(br);
+    }
+    under.appendChild(frag);
+    // 棋盘实体装饰：精准覆盖 8×8 区域（外环钉盘面、顶部远端空气透视），挂在 under 层随每帧重建
+    const o0 = icCellPx(0, 0);
+    const deco = document.createElement('div');
+    deco.className = 'ic-board-deco';
+    deco.style.cssText = `left:${o0.x}px;top:${o0.y}px;width:${IC.cell * 8}px;height:${IC.cell * 8}px;`;
+    under.appendChild(deco);
+    // 棋子（显示层整层重建；刚行棋落子弹入一次）
+    const anim = G.icAnim && Date.now() < G.icAnim.until ? G.icAnim.sq : -1;
+    for (let dr = 0; dr < 8; dr++) {
+      for (let dc = 0; dc < 8; dc++) {
+        const [lr, lc] = icDispToLogic(dr, dc);
+        const sq = lr * 8 + lc;                            // 逻辑格号（python-chess 编号）
+        const kind = layer[(7 - lr) * 8 + lc];
+        if (kind < 0) continue;
+        const q = icCellPx(dr, dc);
+        const el = document.createElement('div');
+        el.className = 'ic-piece' + (kind < 6 ? ' ic-pw' : ' ic-pb');
+        el.textContent = icGlyph(kind);
+        el.style.left = q.x + 'px'; el.style.top = q.y + 'px';
+        el.style.setProperty('--fs', (0.30 + dr * 0.10).toFixed(2));   // 贴地投影随距离加深（俯视纵深错觉）
+        if (sq === lastTo) el.classList.add('ic-moved');
+        if (sq === anim) el.classList.add('new');
+        const [sr, sc] = G.selected || [];
+        if (G.selected && sr === Math.floor(sq / 8) && sc === sq % 8) el.classList.add('ic-sel');
+        pieces.appendChild(el);
+      }
+    }
+    if (G.selected) {
+      for (const a of G.safeCache.keys()) {
+        const [, to] = IchessEnv.action2move(a);
+        const [dr, dc] = icLogicToDisp(Math.floor(to / 8), to % 8);
+        const q = icCellPx(dr, dc);
+        const el = document.createElement('div');
+        const capt = G.state.b[to] !== 0 || isEpDiagCapture(a);
+        el.className = 'move-dot ' + (capt ? 'danger ic-cap' : 'safe');
+        el.style.left = (q.x + IC.cell / 2) + 'px'; el.style.top = (q.y + IC.cell / 2) + 'px';
+        over.appendChild(el);
+      }
+    }
+    if (G.promoPending) renderPromoPop(over);
+  }
+  function isEpDiagCapture(a) {
+    const [f, t] = IchessEnv.action2move(a);
+    const cell = G.state.b[f];
+    return (cell & 15) === IchessEnv.P && Math.abs(t % 8 - f % 8) === 1 &&
+      t === G.state.ep && G.state.b[t] === 0;
+  }
+
+  /* 升变浮层（棋盘格内，风格对齐主题）：后 车 马 象，默认后（第一个高亮） */
+  function renderPromoPop(over) {
+    const pp = G.promoPending;
+    const [dr, dc] = icLogicToDisp(Math.floor(pp.to / 8), pp.to % 8);
+    const q = icCellPx(dr, dc);
+    const box = document.createElement('div');
+    box.className = 'ic-promo';
+    const bw = 4 * 56 + 8;
+    const bx = clamp(q.x + IC.cell / 2 - bw / 2, IC.x0 + 2, IC.x0 + 540 - bw - 2);
+    box.style.left = bx + 'px';
+    box.style.top = (dr >= 2 ? q.y - 62 : q.y + IC.cell + 6) + 'px';
+    const color = G.state.turn === 0 ? 'w' : 'b';
+    for (const [letter, kind] of [['Q', 5], ['R', 4], ['N', 2], ['B', 3]]) {
+      const b = document.createElement('button');
+      b.className = 'ic-promo-opt' + (letter === 'Q' ? ' def' : '');
+      b.innerHTML = `<span class="${color === 'w' ? 'icg-w' : 'icg-b'}">${{ Q: '♕', R: '♖', N: '♘', B: '♗' }[letter]}</span><small>` + ({ Q: '后', R: '车', N: '马', B: '象' })[letter] + '</small>';
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const act = IchessEnv.move2action(G.state, Math.floor(pp.from / 8), pp.from % 8,
+          Math.floor(pp.to / 8), pp.to % 8, kind);
+        G.promoPending = null;
+        if (act >= 0) applyAction(act); else render();
+      });
+      box.appendChild(b);
+    }
+    const x = document.createElement('button');
+    x.className = 'ic-promo-x'; x.textContent = '×'; x.title = '取消';
+    x.addEventListener('click', (e) => { e.stopPropagation(); G.promoPending = null; render(); });
+    box.appendChild(x);
+    over.appendChild(box);
+  }
+
 function render() {
     const under = $('l-under'), pieces = $('l-pieces'), over = $('l-over');
     under.innerHTML = ''; over.innerHTML = '';
     if (!G) return;
+    if (G.name === 'InternationalChess') { renderIchess(under, pieces, over); return; }
     const dir = G.name === 'ChineseChess' ? 'assets/graphics/chess/' : 'assets/graphics/gomoku/';
 
     // 最后一步标记（象棋在棋子下方，对应 pygame draw_last_mark 顺序）
@@ -704,7 +872,7 @@ function render() {
     ol.innerHTML = '';
     G.history.forEach((h, i) => {
       const li = document.createElement('li');
-      li.className = h.player === 0 ? 'red-move' : 'black-move';
+      li.className = h.cls || (h.player === 0 ? 'red-move' : 'black-move');
       li.innerHTML = h.text + (h.note ? `<em>${h.note}</em>` : '');
       ol.appendChild(li);
     });
@@ -744,6 +912,31 @@ function render() {
       if (mate) Sound.play('checkmate');
       else if (check) Sound.play('check');
       else if (captured !== -1 && captured !== 4 && captured !== 11) Sound.play('capture');
+    } else if (G.name === 'InternationalChess') {
+      const [from, to, promo] = IchessEnv.action2move(action);
+      const isCap = G.state.b[to] !== 0 || isEpDiagCapture(action);
+      text = IchessEnv.describeMove(G.state, action);   // SAN：e4 / Nf3 / O-O / exd5 / e8=Q+（终局比分不进文本）
+      note = icUci(from, to) + (promo ? { 2: 'n', 3: 'b', 4: 'r', 5: 'q' }[promo] : '');
+      G.state = IchessEnv.virtualStep(G.state, action);
+      G.lastPlaced = [Math.floor(to / 8), to % 8];
+      G.icAnim = { sq: to, until: Date.now() + 260 };
+      G.history.push({ action, player: mover, text, note, cls: mover === 0 ? 'icm-white' : 'icm-black' });
+      Sound.play('piece');
+      // 胜负对齐 python check_winner(新局, 刚走方)；终局原因取 terminalInfo
+      let mate = false, check = false;
+      const result = IchessEnv.checkWinner(G.state, mover);
+      if (result !== 2) {
+        ended = true;
+        winner = result === 1 ? mover : (result === 0 ? -1 : 1 - mover);
+        reason = (IchessEnv.terminalInfo(G.state) || {}).reason || (result === 0 ? '和棋' : '将杀');
+        mate = reason === '将杀';
+      } else {
+        check = IchessEnv.isCheck(G.state, G.state.turn);
+      }
+      // 音效优先级：将杀 > 将军 > 吃子
+      if (mate) Sound.play('checkmate');
+      else if (check) Sound.play('check');
+      else if (isCap) Sound.play('capture');
     } else {
       const row = Math.floor(action / 15), col = action % 15;
       G.board[action] = mover === 0 ? 1 : 2;
@@ -764,6 +957,8 @@ function render() {
       resetTimer();
     } else {
       G.lastAction = action;
+      // 终局也要清选子态：否则刚走子的合法点提示钉死在盘上（象棋/五子棋同病，一并修）
+      G.selected = null; G.safeCache.clear();
     }
     render(); renderMoves(); updateInfos();
     if (ended) { finishGame(winner, reason); return; }
@@ -772,11 +967,22 @@ function render() {
 
   async function finishGame(winner, reason) {
     G.status = 'finished';
+    if (G.name === 'InternationalChess') G.winner = winner;   // 国际象棋启用终局定格（象棋/五子棋保持原行为不变）
     Sound.play('win');
     Sound.stopBgm();
     const cfg = GAMES[G.name];
-    $('result-badge').src = `assets/graphics/${G.name === 'ChineseChess' ? 'chess' : 'gomoku'}/` +
-      cfg.winImgs[winner === -1 ? 2 : winner];
+    if (cfg.winImgs) {
+      $('result-badge').classList.remove('hidden');
+      $('result-glyph').classList.add('hidden');
+      $('result-badge').src = `assets/graphics/${G.name === 'ChineseChess' ? 'chess' : 'gomoku'}/` +
+        cfg.winImgs[winner === -1 ? 2 : winner];
+    } else {
+      // 国际象棋无结算图：王的大贴图兜底（和棋保留 ½ 字符）
+      const g = $('result-glyph');
+      $('result-badge').classList.add('hidden');
+      g.textContent = winner === -1 ? '½' : (winner === 0 ? '♔' : '♚');
+      g.className = 'result-glyph ' + (winner === -1 ? 'draw' : winner === 0 ? 'white' : 'black');
+    }
     $('result-text').textContent = winner === -1
       ? (reason && reason !== '和棋' ? '和棋 · ' + reason : '和棋')
       : `${cfg.sides[winner]} ${G.players[winner].desc} 获胜 · ${reason}`;
@@ -787,7 +993,7 @@ function render() {
   // 悔棋快照：HvAI 仅人类行棋压栈（一次回退 = 撤销「人着+AI应着」成对）；HvH 逐着回退
   function pushUndo() {
     G.undoStack.push({
-      state: G.state ? G.state.slice() : null,
+      state: G.state ? (G.name === 'InternationalChess' ? IchessEnv.clone(G.state) : G.state.slice()) : null,
       board: G.board ? G.board.slice() : null,
       ptm: G.ptm, lastAction: G.lastAction, steps: G.steps,
       histLen: G.history.length, timers: { 0: G.timers[0], 1: G.timers[1] },
@@ -927,9 +1133,9 @@ function render() {
   }
 
   function stateArrayForAPI() {
-    return G.name === 'ChineseChess'
-      ? ChessEnv.stateToNested(G.state)
-      : GomokuEnv.stateToNested(G.board, G.ptm);
+    if (G.name === 'ChineseChess') return ChessEnv.stateToNested(G.state);
+    if (G.name === 'InternationalChess') return IchessEnv.stateToNested(G.state);
+    return GomokuEnv.stateToNested(G.board, G.ptm);
   }
 
   async function aiTurn() {
@@ -953,7 +1159,8 @@ function render() {
           if (r.model_id != null) p.modelId = r.model_id;
           if (r.device) applyDeviceInfo(r.device, r.device_note);
         }
-        const ru = await API.update(p.pid, stateArrayForAPI(), G.lastAction, G.ptm);
+        const icMoves = G.name === 'InternationalChess' ? G.history.map((h) => h.action) : null;
+        const ru = await API.update(p.pid, icMoves ? null : stateArrayForAPI(), G.lastAction, G.ptm, icMoves);
         if (!G || token !== G.token) return;   // 等待期间可能已退局（G=null）
         if (ru.win_rate != null) p.winRate = ru.win_rate;
         p.wdl = ru.wdl || null;
@@ -1037,6 +1244,10 @@ function render() {
   function boardClick(e) {
     if (!G || G.status !== 'playing' || !currentIsHuman() || G.aiBusy) return;
     Sound.unlock();
+    if (G.name === 'InternationalChess' && G.promoPending) {
+      if (e.target.closest && e.target.closest('.ic-promo')) return;   // 浮层内部（含 × 与四选）自理
+      G.promoPending = null; render(); return;                          // 浮层外任何点击=取消升变
+    }
     const { x, y } = ev2stage(e);
     const grid = px2grid(x, y);
     if (!grid) return;
@@ -1045,6 +1256,25 @@ function render() {
       const action = GomokuEnv.move2action(r, c);
       if (G.board[action]) { return; }
       applyAction(action);
+    } else if (G.name === 'InternationalChess') {
+      const st = G.state;
+      const sq = r * 8 + c;
+      const own = (s) => st.b[s] !== 0 && (st.b[s] >> 4) === st.turn;
+      if (G.selected) {
+        const [sr, sc] = G.selected;
+        const hits = [...G.safeCache.keys()].filter((a) => IchessEnv.action2move(a)[1] === sq);
+        if (hits.length === 1) { applyAction(hits[0]); return; }
+        if (hits.length > 1) {   // 升变 4 子可选 → 棋格浮层四选（默认后高亮）
+          G.promoPending = { from: sr * 8 + sc, to: sq };
+          Sound.play('click');
+          render();
+          return;
+        }
+        if (own(sq)) selectIchess(r, c);
+        else { Sound.play('place'); G.selected = null; G.safeCache.clear(); render(); }
+      } else if (own(sq)) {
+        selectIchess(r, c);
+      }
     } else {
       const board = ChessEnv.boardLayer(G.state);
       const piece = board[r * 9 + c];
@@ -1080,6 +1310,14 @@ function render() {
       if (captured === 4 || captured === 11) safe = true; // 吃王即胜，不算送将
       G.safeCache.set(a, safe);
     }
+    Sound.play('piece');
+    render();
+  }
+  // 国际象棋选子：safeCache 存全部合法着法（getValidActionsFromPos 已是王安全过滤后）
+  function selectIchess(r, c) {
+    G.selected = [r, c];
+    G.safeCache.clear();
+    for (const a of IchessEnv.getValidActionsFromPos(G.state, r, c)) G.safeCache.set(a, true);
     Sound.play('piece');
     render();
   }
@@ -1133,6 +1371,7 @@ function render() {
   $('btn-reverse').addEventListener('click', () => {
     Sound.play('click');
     G.players.reverse();
+    if (G.name === 'InternationalChess') render();   // 国际象棋换边改变白/黑视角，需重绘（象棋/五子棋布局固定不重绘，保持原行为）
     renderControls(); updateInfos();
   });
   $('btn-quit-yes').addEventListener('click', () => { $('dlg-quit').classList.add('hidden'); backToLauncher(); });

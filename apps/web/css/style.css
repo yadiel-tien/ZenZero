@@ -16,6 +16,11 @@
   --black: #1c1c1c;
   --gold: #c8a24a;
   --seal: #961414;
+  /* 国际象棋棋盘（取主题色；明暗见文末 prefers-color-scheme 覆盖） */
+  --ic-light: #e9dcba;
+  --ic-dark:  #a67c4e;
+  --ic-frame: #6b4a24;
+  --ic-line:  rgba(60, 40, 18, .16);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -115,6 +120,159 @@ body {
   text-shadow: 0 0 2px rgba(255,255,255,.3);
 }
 .ghost { opacity: .5; }
+
+/* ============ 国际象棋（8×8 方格，纯 CSS，主题变量驱动） ============ */
+#board-wrap.ichess #board-img { display: none; }
+/* 棋盘外框（木纹底 + 内嵌描边 + 投影），尺寸对齐五子棋 540×540 @(30,130) */
+#board-wrap.ichess::before {
+  content: ""; position: absolute; z-index: 1;
+  left: 30px; top: 130px; width: 540px; height: 540px;
+  border-radius: 8px; background: var(--ic-frame);
+  box-shadow: 0 12px 34px rgba(60, 45, 20, .3), 0 2px 8px rgba(60, 45, 20, .22),
+              inset 0 0 0 2px rgba(0, 0, 0, .28);
+}
+.ic-cell { position: absolute; width: 67.5px; height: 67.5px; }
+.ic-cell.ic-light { background: var(--ic-light); }
+.ic-cell.ic-dark  { background: var(--ic-dark); }
+.ic-cell.ic-last::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(rgba(200, 162, 74, .38), rgba(200, 162, 74, .38));
+  box-shadow: inset 0 0 0 2px rgba(184, 134, 11, .5);
+}
+.ic-cell.ic-chk::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle, rgba(224, 58, 63, .78) 0%, rgba(224, 58, 63, .18) 70%, transparent 72%);
+}
+.ic-coord {
+  position: absolute; z-index: 2; font-size: 9.5px; font-weight: 700; line-height: 1;
+  pointer-events: none; font-family: ui-monospace, Consolas, monospace;
+  color: var(--ink-soft); opacity: .6; mix-blend-mode: multiply;
+}
+.ic-piece {
+  position: absolute; width: 67.5px; height: 67.5px; z-index: 3;
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px;
+  font-size: 52px; line-height: 1; pointer-events: none;
+  font-family: 'Noto Sans Symbols2', 'Segoe UI Symbol', 'DejaVu Sans', serif;
+  transition: filter .12s ease;
+}
+/* 贴地投影：--fs 随行号增大（近端更深），配合牌面构成俯视纵深 */
+.ic-piece::after {
+  content: ''; position: absolute; left: 18%; right: 18%; bottom: 3px; height: 13%;
+  border-radius: 50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(50% 46% at 50% 50%, rgba(28, 15, 3, calc(var(--fs, .6) * .38)), rgba(28, 15, 3, 0) 74%);
+}
+/* 棋盘实体装饰（renderIchess 生成的 .ic-board-deco 精准贴在 8×8 区域）：
+   外圈木环 + 远端空气透视内影 + 整体托影——#board-wrap 是整块游戏面板，装饰必须钉在盘面本身 */
+.ic-board-deco {
+  position: absolute; pointer-events: none;
+  box-shadow:
+    inset 0 46px 30px -34px rgba(28, 15, 3, .30),
+    0 0 0 4px #4e3a24, 0 0 0 6px #7a5c36,
+    0 14px 30px rgba(46, 28, 8, .38);
+  border-radius: 2px;
+}
+/* 格子木纹渐变 + 缝内阴影（棋盘质感） */
+#board-wrap.ichess .ic-cell.ic-light { background: linear-gradient(155deg, var(--ic-light), color-mix(in srgb, var(--ic-light) 82%, #8a6a3c) 160%); }
+#board-wrap.ichess .ic-cell.ic-dark  { background: linear-gradient(155deg, color-mix(in srgb, var(--ic-dark) 92%, #fff 8%), var(--ic-dark) 58%, color-mix(in srgb, var(--ic-dark) 80%, #2e1c08) 150%); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .07); }
+/* 质感符号棋子：渐变字面（象牙/铁木）+ 描边光 + 落地影，全部走 text，无贴图 */
+.ic-pw {
+  background: linear-gradient(158deg, #fffdf2 4%, #eeddbb 40%, #cbb083 72%, #8f7449 98%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 1.4px #241b0e) drop-shadow(0 0 0.4px #241b0e) drop-shadow(0 2.6px 2.1px rgba(32, 18, 4, .42));
+}
+.ic-pb {
+  background: linear-gradient(158deg, #8d8378 4%, #4a4137 36%, #201b14 72%, #060505 98%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 1px rgba(246, 238, 218, .5)) drop-shadow(0 2.6px 2.1px rgba(24, 14, 3, .4));
+}
+.ic-piece.new { animation: piece-in .22s ease-out; }
+.ic-piece.ic-sel { transform: scale(1.08); filter: drop-shadow(0 0 6px rgba(200, 162, 74, .95)); z-index: 6; }
+/* 选中件：filter 会被 ic-sel 整体覆盖，必须显式并回原有描边——
+   否则白子轮廓消失，在白格（浅米底）上金色光晕对比不足、轮廓发糊 */
+.ic-pw.ic-sel { filter: drop-shadow(0 0 1.4px #241b0e) drop-shadow(0 0 0.4px #241b0e) drop-shadow(0 2.6px 2.1px rgba(32, 18, 4, .42)) drop-shadow(0 0 3px rgba(255, 205, 100, .9)) drop-shadow(0 0 9px rgba(255, 190, 80, .55)); }
+.ic-pb.ic-sel { filter: drop-shadow(0 0 1px rgba(246, 238, 218, .65)) drop-shadow(0 2.6px 2.1px rgba(24, 14, 3, .4)) drop-shadow(0 0 3px rgba(255, 205, 100, .9)) drop-shadow(0 0 9px rgba(255, 190, 80, .55)); }
+/* 选中格打底：深琥珀衬底 + 内描边——白子落在深底上，任何格色下轮廓都清晰 */
+.ic-cell.ic-sqsel::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(rgba(96, 68, 26, .30), rgba(96, 68, 26, .30));
+  box-shadow: inset 0 0 0 3px rgba(84, 58, 20, .62), inset 0 0 14px rgba(56, 36, 8, .30);
+}
+.ic-piece.ic-moved { filter: drop-shadow(0 0 4px rgba(184, 134, 11, .55)); }
+/* 落点提示：中心圆点 / 吃子红环（对齐象棋 20px 尺寸） */
+.move-dot.ic-cap { width: 22px; height: 22px; margin: -11px 0 0 -11px; background: transparent;
+  box-shadow: 0 0 0 3px rgba(224, 58, 63, .8), inset 0 0 0 3px rgba(224, 58, 63, .8); }
+/* 升变浮层：格内四选（默认后高亮），风格对齐 .dlg 主题 */
+.ic-promo {
+  position: absolute; z-index: 30; display: flex; gap: 3px; padding: 5px 6px;
+  background: linear-gradient(180deg, var(--paper-1), var(--paper-2));
+  border: 1px solid #cbbfa4; border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(30, 20, 10, .35); pointer-events: auto;
+  animation: l-ai-up .14s ease-out;
+}
+.ic-promo-opt {
+  width: 52px; height: 52px; padding: 0; border: 1px solid transparent; border-radius: 9px;
+  cursor: pointer; background: rgba(120, 90, 40, .08);
+  font-size: 34px; line-height: 1; color: #22201b;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transition: background .1s ease, transform .1s ease;
+}
+.ic-promo-opt:hover { background: rgba(184, 134, 11, .22); transform: translateY(-1px); }
+.ic-promo-opt img { width: 40px; height: 40px; object-fit: contain; }
+.ic-promo-opt .icg-w, .ic-promo-opt .icg-b { font-size: 34px; line-height: 1; }
+.icg-w {
+  background: linear-gradient(158deg, #fffef8 6%, #f4ead0 38%, #d9c493 70%, #b09365 96%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 1px #2c2314) drop-shadow(0 1.5px 1.5px rgba(32, 18, 4, .35));
+}
+.icg-b {
+  background: linear-gradient(158deg, #8d8378 4%, #4a4137 36%, #201b14 72%, #060505 98%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 1px rgba(246, 238, 218, .45)) drop-shadow(0 1.5px 1.5px rgba(24, 14, 3, .35));
+}
+.ic-promo-opt.def { border-color: var(--orange); background: rgba(184, 134, 11, .16); }
+.ic-promo-opt small { font-size: 9px; line-height: 1; opacity: .7; margin-top: -2px; }
+.ic-promo-x {
+  width: 22px; align-self: stretch; border: 0; border-radius: 7px; cursor: pointer;
+  background: transparent; color: var(--ink-soft); font-size: 18px; line-height: 1;
+}
+.ic-promo-x:hover { background: rgba(139, 0, 0, .15); color: var(--red); }
+/* 终局大 Unicode 字形兜底（winImgs 为 null 的棋种） */
+.result-glyph {
+  width: 88px; text-align: center; font-size: 62px; line-height: 1; flex: none;
+  margin-right: 2px;
+}
+.result-glyph.white {
+  background: linear-gradient(158deg, #fffef8 6%, #f4ead0 38%, #d9c493 70%, #b09365 96%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 1.4px #2c2314) drop-shadow(0 3px 3px rgba(32, 18, 4, .4));
+}
+.result-glyph.black {
+  background: linear-gradient(158deg, #8d8378 4%, #4a4137 36%, #201b14 72%, #060505 98%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 1.2px rgba(246, 238, 218, .5)) drop-shadow(0 3px 3px rgba(24, 14, 3, .38));
+}
+.result-glyph img { width: 76px; height: 76px; object-fit: contain; }
+.result-glyph.draw { color: var(--orange); text-shadow: 0 2px 4px rgba(60, 45, 20, .3); }
+/* 启动器第三卡：琥珀金 + 迷你 8×8 棋格（repeating-conic-gradient 平铺，无需素材） */
+.card-btn.gold { background: linear-gradient(160deg, #c9a23f, var(--orange) 72%); }
+/* 三卡横排收紧（原两卡 210px 放不进 600 舞台） */
+#l-step-game { gap: 14px; }
+#l-step-game .card-btn { width: 178px; padding: 24px 0 20px; }
+#l-step-game .card-btn span { font-size: 23px; letter-spacing: 4px; text-indent: 4px; }
+#l-step-game .card-btn img, .card-btn .ic-mini { width: 60px; height: 60px; }
+/* 国际象棋卡图标：单个象牙白子（无棋盘底），质感对齐盘上 .ic-pw */
+.ic-mini {
+  width: 64px; height: 64px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  filter: drop-shadow(0 3px 4px rgba(20, 10, 2, .4));
+}
+.ic-mini i {
+  font-style: normal; font-size: 56px; line-height: 1;
+  background: linear-gradient(158deg, #fffdf2 4%, #eeddbb 40%, #cbb083 72%, #8f7449 98%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 1.4px #241b0e) drop-shadow(0 0 0.4px #241b0e) drop-shadow(0 2.5px 2px rgba(20, 10, 2, .45));
+}
+.ic-mini img { width: 48px; height: 48px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(20, 12, 4, .4)); }
+
 
 /* ============ 按钮 ============ */
 .zz-btn {
@@ -513,7 +671,9 @@ body {
 #moves li.black-move { color: #232323; }
 #moves li em { font-style: normal; color: #a99c7e; margin-left: 6px; font-size: 12px; }
 
-.p-foot { display: flex; gap: 10px; align-items: center; }
+/* 音效/音乐两组「按钮+滑条」：单行 flex 在 330 面板里会把末条压剪（thumb 溢出被
+   overflow:hidden 裁成半圆，2026-11-16 用户截图）→ 双列 grid 成对两行，永不越界 */
+.p-foot { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; }
 .chip {
   border: 1px solid #c9bb9c; background: #f6efdd; color: var(--ink-soft);
   border-radius: 999px; padding: 7px 14px; font-family: inherit; font-size: 13px; cursor: pointer;
@@ -605,3 +765,21 @@ button, .dd-btn, .dd-list li { touch-action: manipulation; }
 
 /* i18n：英文态下卡片拉丁副题与已译标题重复，隐藏 */
 html.zz-en .card-btn small{display:none}
+
+/* ================= 手机适配补丁 2026-11-15：大厅三卡 + 符号字形 ================= */
+@media (max-width: 1040px) {
+  /* 大厅三卡 562px 横排放不进窄屏舞台（94vw 上限）→ 改单列横条：图标在左、标题在右 */
+  #l-step-game { flex-direction: column; gap: 14px; align-items: center; }
+  #l-step-game .card-btn {
+    width: min(84vw, 340px); padding: 16px 20px 15px;
+    display: grid; grid-template: "icon name" auto "icon sub" auto / 62px 1fr;
+    column-gap: 18px; row-gap: 3px; justify-items: start; align-items: center; text-align: left;
+  }
+  #l-step-game .card-btn img, #l-step-game .card-btn .ic-mini { grid-area: icon; width: 60px; height: 60px; }
+  #l-step-game .card-btn span { grid-area: name; font-size: 21px; letter-spacing: 3px; text-indent: 0; }
+  #l-step-game .card-btn small { grid-area: sub; font-size: 11.5px; }
+  #l-step-game .card-btn:hover { transform: none; }
+  /* 双保险：iOS/Android 上 ♔-♟ 默认按彩色 emoji 渲染（色块无视渐变/描边/选中态），
+     强制文本呈现；配合 JS 字形已带 U+FE0E 文本记号 */
+  .ic-piece, .ic-mini i, .result-glyph, .ic-promo button { font-variant-emoji: text; }
+}

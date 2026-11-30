@@ -131,7 +131,9 @@
   .rz-grid{display:flex;gap:10px;align-items:stretch}
   .rz-col{flex:1;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-width:0}
   .rz-h{display:flex;gap:6px;align-items:center;padding:7px 9px;border-bottom:1px solid var(--line);font-size:12px;color:var(--dim)}
-  .rz-h input{flex:1;min-width:0;font-size:11.5px;padding:3px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+  #t_ckpt th.srt{cursor:pointer;user-select:none}
+  #t_ckpt th.srt:hover{color:var(--blue)}
+  .rz-grid .rz-h input{flex:1;min-width:0;width:auto;margin-top:0;font-size:11.5px;padding:3px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
   .rz-body{max-height:300px;overflow:auto}
   .rz-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 10px;font-size:12px;cursor:pointer;border-bottom:1px solid rgba(128,128,128,.08)}
   .rz-item:hover{background:color-mix(in srgb, var(--blue) 10%, transparent)}
@@ -345,7 +347,7 @@
     <div class="cards" id="cards"></div>
     <div class="runfilter" style="margin:2px 0 0">
       <span class="rf-lb">棋种</span>
-      <select id="mon_game" class="rf-sel" title="棋种"><option value="ChineseChess">中国象棋</option><option value="Gomoku">五子棋</option></select>
+      <select id="mon_game" class="rf-sel" title="棋种"><option value="ChineseChess">中国象棋</option><option value="Gomoku">五子棋</option><option value="InternationalChess">国际象棋</option></select>
       <span class="rf-lb">网络</span>
       <select id="mon_profile" class="rf-sel"><option value="">全部</option></select>
       <span class="hint" id="mon_hint"></span>
@@ -370,7 +372,7 @@
       <h2>启动参数</h2>
       <div class="fsec">训练对象</div>
       <div class="row">
-        <div class="field"><label>棋种</label><select id="f_game"><option value="ChineseChess">中国象棋</option><option value="Gomoku">五子棋</option></select></div>
+        <div class="field"><label>棋种</label><select id="f_game"><option value="ChineseChess">中国象棋</option><option value="Gomoku">五子棋</option><option value="InternationalChess">国际象棋</option></select></div>
         <div class="field"><label>神经网络</label><select id="f_profile" title="决定权重与经验池输入形状；新增规模去下方「神经网络配置」"><option value="s">s</option><option value="m">m</option><option value="l">l</option></select></div>
         <div class="field"><label>经验池</label><select id="f_buffer" title="棋种级经验池：悬停看详情，末项新建"></select></div>
         <div class="field"><label>任务名</label><input id="f_session" maxlength="48" placeholder="留空自动（棋种-类型-日期）" title="同名任务的历史 run 曲线在监控页合并成一条；重启/断点续启都归入本名"></div>
@@ -511,14 +513,15 @@
     <div class="panel" style="margin-bottom:12px">
       <h2>资产概览</h2>
       <div class="row">
-        <div class="field"><label>棋种</label><select id="a_game"><option value="ChineseChess">中国象棋</option><option value="Gomoku">五子棋</option></select></div>
+        <div class="field"><label>棋种</label><select id="a_game"><option value="ChineseChess">中国象棋</option><option value="Gomoku">五子棋</option><option value="InternationalChess">国际象棋</option></select></div>
         <div class="field"><label>神经网络</label><select id="a_profile"><option value="s">s</option><option value="m">m</option><option value="l">l</option></select></div>
+        <div class="field"><label>竞技场</label><select id="a_arena" title="Elo 显示与排序取哪个竞技场的榜单"></select></div>
         <div class="field"><label>&nbsp;</label><button id="btn-refresh-art">刷新</button></div>
       </div>
       <div class="hint" id="art_summary" style="margin-top:8px">—</div>
     </div>
     <div class="grid">
-      <div class="panel"><h2>Checkpoint <span class="lg">按代</span><button class="mini danger bb" data-t="t_ckpt" hidden>删除 0</button></h2><div style="overflow:auto;max-height:360px"><table id="t_ckpt"></table></div></div>
+      <div class="panel"><h2>Checkpoint <span class="lg" id="art_sort_hint">按代</span><button class="mini danger bb" data-t="t_ckpt" hidden>删除 0</button></h2><div style="overflow:auto;max-height:360px"><table id="t_ckpt"></table></div></div>
       
       <div class="panel"><h2>经验池<button class="mini danger bb" data-t="t_pools" hidden>删除 0</button></h2><div style="overflow:auto;max-height:300px"><table id="t_pools"></table></div>
       </div>
@@ -546,7 +549,7 @@
   <section class="tab" id="tab-arena">
     <div class="panel">
       <div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
-        <div class="field" style="flex:0 0 118px"><label>棋种</label><select id="ar_game"><option value="ChineseChess" selected>中国象棋</option><option value="Gomoku">五子棋</option></select></div>
+        <div class="field" style="flex:0 0 118px"><label>棋种</label><select id="ar_game"><option value="ChineseChess" selected>中国象棋</option><option value="Gomoku">五子棋</option><option value="InternationalChess">国际象棋</option></select></div>
         <div class="field" style="flex:0 1 250px;min-width:170px"><label>竞技场</label><select id="ar_arena"></select></div>
         <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
           <span style="display:inline-flex;gap:6px;align-items:center">
@@ -870,6 +873,8 @@ function ss(segs){ const t = segs.reduce((a,x)=>a+x[0],0) || 1;
   return `<div class="ss">${segs.map(x=>`<i style="width:${(100*x[0]/t).toFixed(1)}%;background:${x[1]}"></i>`).join('')}</div>`; }
 function renderSnapshot(s){
   const L=s.live||{}, inf=L.infer||{}, fit=L.fit||{}, ev=L.eval||{}, hw=s.hardware||{}, tr=s.trainer||{};
+  // 缓存"正在跑的是哪个任务"，供监控页 tickSeries 跟随（3s 快照顺带刷新，零额外请求）
+  window.__runTarget = tr.running ? {game: (tr.opts||{}).game||'', profile: (tr.opts||{}).profile||''} : null;
   const PHASE_CN = {fill:'蓄仓对局', selfplay:'自博弈采集', fit:'模型训练', eval:'守擂评估', idle:'待命'};
   const last=(s.rounds||[]).slice(-1)[0]||{}, sp=last.selfplay||{}, gpu=hw.gpu;
   const RD = (s.rounds||[]).slice(-14);
@@ -1213,17 +1218,65 @@ function renderCharts(d){
 }
 
 /* ---------- 资产 ---------- */
-async function loadArtifacts(){
-  const game=$('a_game').value, profile=$('a_profile').value;
+const ARSORTDEF = {k:'', desc:true};       // ''=默认（mtime 新→旧）| iter | elo
+let ARSORT = {...ARSORTDEF}, ART_LAST = null;
+const AR_CACHE = {};                        // game|arena → {'profile/gen':{score,games}}
+async function arenaRanksFor(game, arena){
+  const key = game+'|'+arena;
   try{
-    const d = await api(`/api/admin/artifacts?game=${game}&profile=${profile}`);
-    $('art_summary').innerHTML = `best_index <b>${d.best_index}</b> · 最新 <b>${d.latest_index}</b> · `
-      + `checkpoint ${d.checkpoints.length} 个 · data ${gb(d.totals.data)} · runs ${gb(d.totals.runs)} · 磁盘余 ${d.disk_free_gb} GB`;
-    $('t_ckpt').innerHTML = `<tr><th><input type=checkbox class=ckall data-t=t_ckpt></th><th>代</th><th>大小</th><th>时间</th><th></th></tr>` + d.checkpoints.slice().reverse().map(c=>`
+    const d = await api('/api/arena/ranks?game='+encodeURIComponent(game)+'&arena='+encodeURIComponent(arena));
+    const m = {}; (d.players||[]).forEach(p=>m[p.id] = {score:+p.score, games:p.games||0});
+    return AR_CACHE[key] = m;
+  }catch(e){ return AR_CACHE[key] || {}; }
+}
+async function loadArtArenas(){
+  const sel = $('a_arena'), game = $('a_game').value;
+  try{
+    const d = await api('/api/arena/list?game='+encodeURIComponent(game));
+    const list = d.arenas || [];
+    let keep = localStorage.getItem('zz_art_arena') || 'default';
+    if(!list.some(a=>a.name===keep)) keep = 'default';   // 该棋种没有记忆的竞技场→回落
+    sel.innerHTML = list.map(a=>`<option value="${esc(a.name)}"${a.name===keep?' selected':''} title="定分选手 ${a.players} · 总对局 ${a.total_games}">${esc(a.name)}</option>`).join('')
+                      || '<option value="default">default</option>';
+  }catch(e){ sel.innerHTML = '<option value="default">default</option>'; }
+}
+function drawCkpt(){
+  if(!ART_LAST) return;
+  const {d, ELO, profile, arena} = ART_LAST, o = profile+'/';
+  const sgn = ARSORT.desc ? -1 : 1;
+  let list = d.checkpoints.slice();
+  if(ARSORT.k==='elo') list.sort((a,b)=>{
+    const ea = ELO[o+a.iteration], eb = ELO[o+b.iteration];
+    if(!!ea !== !!eb) return ea ? -1 : 1;                // 未定分恒沉底（不随逆序翻转）
+    if(!ea) return b.iteration - a.iteration;
+    return (ea.score - eb.score) * sgn;
+  });
+  else if(ARSORT.k==='iter') list.sort((a,b)=>(a.iteration - b.iteration) * sgn);
+  else list.reverse();                                    // 默认：时间新→旧（原行为）
+  const mk = k => ARSORT.k===k ? (ARSORT.desc?' ▾':' ▴') : '';
+  $('art_sort_hint').textContent = ARSORT.k==='' ? '按代 新→旧'
+      : ARSORT.k==='elo' ? (ARSORT.desc?'Elo 高→低':'Elo 低→高') : (ARSORT.desc?'代数降序':'代数升序');
+  $('t_ckpt').innerHTML = `<tr><th><input type=checkbox class=ckall data-t=t_ckpt></th><th class="srt" data-k="iter" title="点击按代数排序">${'代'}${mk('iter')}</th><th>大小</th><th>时间</th><th class="srt" data-k="elo" title="点击按 Elo 排序">Elo${mk('elo')}</th><th></th></tr>` + list.map(c=>{
+    const e = ELO[o+c.iteration];
+    return `
       <tr><td><input type=checkbox class=ck data-kind=checkpoint ${isSel('t_ckpt',c.path)?'checked':''} value="${esc(c.path)}"></td><td class="num">${c.iteration}${c.iteration===d.best_index?' <span class="pill run">best</span>':''}</td>
           <td class="num">${gb(c.size)}</td><td class="hint">${new Date(c.mtime*1000).toLocaleString()}</td>
+          <td class="num"${e?` title="${esc(arena)} · ${e.games} 局定分"`:''}>${e?Math.round(e.score):'<span class="hint">—</span>'}</td>
           <td><button class="mini" onclick="promote(${c.iteration})">设为best</button>
-              <button class="mini danger" onclick="delArtifact('checkpoint','${c.path}','delete')" title="删除此代">${ICO_TRASH}</button></td></tr>`).join('');
+              <button class="mini danger" onclick="delArtifact('checkpoint','${c.path}','delete')" title="删除此代">${ICO_TRASH}</button></td></tr>`; }).join('');
+}
+async function loadArtifacts(){
+  const game=$('a_game').value, profile=$('a_profile').value, asel=$('a_arena');
+  try{
+    if(asel && !asel.options.length) await loadArtArenas();
+    const arena = (asel && asel.value) || 'default';
+    const [d, ELO] = await Promise.all([
+      api(`/api/admin/artifacts?game=${game}&profile=${profile}`),
+      arenaRanksFor(game, arena)]);
+    $('art_summary').innerHTML = `best_index <b>${d.best_index}</b> · 最新 <b>${d.latest_index}</b> · `
+      + `checkpoint ${d.checkpoints.length} 个 · data ${gb(d.totals.data)} · runs ${gb(d.totals.runs)} · 磁盘余 ${d.disk_free_gb} GB`;
+    ART_LAST = {d, ELO, game, profile, arena};
+    drawCkpt();
     $('t_runs').innerHTML = `<tr><th><input type=checkbox class=ckall data-t=t_runs></th><th>run</th><th>大小</th><th></th></tr>` + d.runs.slice(0,20).map(r=>`
       <tr><td><input type=checkbox class=ck data-kind=run ${isSel('t_runs',r.path)?'checked':''} value="${esc(r.path)}"></td><td class="hint">${esc(r.name)}</td><td class="num">${gb(r.size)}</td>
           <td><button class="mini danger" onclick="delArtifact('run','${r.path}','delete')" title="删除此 run">${ICO_TRASH}</button></td></tr>`).join('');
@@ -1371,12 +1424,22 @@ async function promote(it){
 
 /* ---------- 神经网络配置 ---------- */
 let PROFILES = [];
-async function loadProfiles(){
+const PCACHE = {};        // 棋种→档位清单缓存：f_/a_ 两个下拉各随各的棋种取（资产页象棋看不到 m8 的病根）
+async function profilesFor(game, force){
+  if(!force && PCACHE[game]) return PCACHE[game];
+  const d = await api('/api/admin/profiles?game='+encodeURIComponent(game));
+  return PCACHE[game] = (d.profiles || []);
+}
+function fillProfileSel(id, list){       // 内置在前、自定义带 ✦；保留当前选中值
+  const sel = $(id), old = sel.value;
+  sel.innerHTML = list.map(p=>`<option value="${esc(p.name)}">${esc(p.name)}${p.builtin?'':' ✦'} ${p.net.n_filters||'?'}×${p.net.n_res_blocks||'?'}·${esc(archCn(p.net.arch))}</option>`).join('');
+  if (list.some(p=>p.name===old)) sel.value = old;
+}
+async function loadProfiles(force){
   const game = $('f_game').value;
-  let d;
-  try{ d = await api('/api/admin/profiles?game='+encodeURIComponent(game)); }
+  if(force) for(const k in PCACHE) delete PCACHE[k];   // 配置增删后全量失效（两棋种共享 profiles.json）
+  try{ PROFILES = await profilesFor(game); }
   catch(e){ $('pf_rows').innerHTML = `<tr><td colspan="5" class="hint">读取失败: ${esc(e.message)}</td></tr>`; return; }
-  PROFILES = d.profiles || [];
   $('pf_rows').innerHTML = PROFILES.map(p=>`<tr>
       <td class="num">${esc(p.name)}${p.builtin?'':' <span class="pill" style="font-size:10px">自定义</span>'}</td>
       <td class="hint">${esc(archCn(p.net.arch))} v${esc(String(p.net.feature_version||1))} · ${esc(String(p.net.n_filters||'?'))}×${esc(String(p.net.n_res_blocks||'?'))} · vh ${esc(String(p.net.n_value_hidden_channels||'?'))}${p.net.use_se?' · SE':''}</td>
@@ -1384,12 +1447,8 @@ async function loadProfiles(){
       <td class="num">${p.models}${p.best>=0?` <span class="pill" style="font-size:10px">best ${p.best}</span>`:''}</td>
       <td>${p.builtin?'':`<button class="mini danger" onclick="pfDel('${esc(p.name)}',${p.models})">删名</button>`}</td></tr>`).join('')
     || '<tr><td colspan="5" class="hint">无</td></tr>';
-  // 两个神经网络下拉：内置在前、自定义带 ✦；保留当前选中值
-  ['f_profile','a_profile'].forEach(id=>{
-    const sel = $(id), old = sel.value;
-    sel.innerHTML = PROFILES.map(p=>`<option value="${esc(p.name)}">${esc(p.name)}${p.builtin?'':' ✦'} ${p.net.n_filters||'?'}×${p.net.n_res_blocks||'?'}·${esc(archCn(p.net.arch))}</option>`).join('');
-    if (PROFILES.some(p=>p.name===old)) sel.value = old;
-  });
+  fillProfileSel('f_profile', PROFILES);          // 训练表单：随 f_game
+  try{ fillProfileSel('a_profile', await profilesFor($('a_game').value)); }catch(e){}   // 资产页：随 a_game
 }
 $('pf_add').onclick = async ()=>{
   const body = {name: $('pf_name').value.trim(), game: $('f_game').value, net: {
@@ -1397,7 +1456,7 @@ $('pf_add').onclick = async ()=>{
     n_value_hidden_channels: +$('pf_vh').value, use_se: $('pf_se').value==='1'}};
   try{
     const r = await api('/api/admin/profiles/save', {method:'POST', body: JSON.stringify(body)});
-    r.ok ? (toast(`已创建配置 ${body.name}`, true), $('pf_name').value='', loadProfiles()) : toast('创建失败: '+r.error);
+    r.ok ? (toast(`已创建配置 ${body.name}`, true), $('pf_name').value='', loadProfiles(true)) : toast('创建失败: '+r.error);
   }catch(e){ toast('创建失败: '+e.message); }
 };
 async function pfDel(name, models){
@@ -1408,7 +1467,7 @@ async function pfDel(name, models){
     const body = {name, game:$('f_game').value};
     if(models) body.confirm = 'delete-profile-with-models';
     const r = await api('/api/admin/profiles/delete', {method:'POST', body: JSON.stringify(body)});
-    r.ok ? (toast('已删除配置 '+name, true), loadProfiles()) : toast('删除被拒: '+r.error);
+    r.ok ? (toast('已删除配置 '+name, true), loadProfiles(true)) : toast('删除被拒: '+r.error);
   }catch(e){ toast('删除失败: '+e.message); }
 }
 
@@ -1429,13 +1488,16 @@ function launchOpts(){
   const sv = $('f_session').value.trim();
   if(sv) o.session = sv;
   const bufv = $('f_buffer').value;
-  if(!bufv || bufv==='__new__'){ toast('经验池必须选择：选已有池或选「新建经验池」'); return null; }
+  if(!bufv || bufv==='__new__'){ toast('经验池未就绪（新建未成功），请重试或到「资产」页检查'); return null; }
   o.buffer = bufv;
   for(const [k, el] of [['stop_at_iter','f_stopiter'],['sims_start','f_sims0'],['sims_end','f_sims1'],['win_threshold','f_gate']])
     { const v = $(el).value.trim(); if(v) o[k] = v; }
   return o;
 }
 async function startTraining(){
+  // 本棋种零池时（如五子棋首训），下拉唯一项就是「新建经验池」且被默认选中——
+  // change 事件永远不触发，点启动必须先当场把池建出来，别让用户"再选一次已选中的项"
+  if($('f_buffer').value === '__new__'){ if(!(await createPoolNow())) return; }
   const o = launchOpts();
   if(!o) return;
   // GPU 不可用/显存不足而设备选的是"自动"——必须让用户知情确认（CPU 训练合法但很慢）
@@ -1681,7 +1743,7 @@ async function taskShowLog(name){
 /* ================= 竞技场 ================= */
 const NET_C = {mini:'#1f6feb', mini2:'#009e73', s:'#e69f00', m:'#d33682', m8:'#6f42c1'};
 let ARENA = {game:'ChineseChess', arena:'default', ranks:null, state:{running:false}, prev:null, timer:null};
-const GAME_CN = g => ({ChineseChess:'中国象棋', Gomoku:'五子棋'})[g] || g;
+const GAME_CN = g => ({ChineseChess:'中国象棋', Gomoku:'五子棋', InternationalChess:'国际象棋'})[g] || g;
 const pretty = id => String(id).replace('/', ' v');
 /* 选手键排序：网络名升序，同网络代数降序（大的在上，数字比较非字符串） */
 const kpf = id => id.slice(0, id.lastIndexOf('/')), kix = id => +id.slice(id.lastIndexOf('/') + 1);
@@ -1838,16 +1900,32 @@ function renderArena(){
 const RZ={open:false};
 async function rosterModal(){
   const R=ARENA.ranks||{}; const cand=R.candidates||[]; const roster=new Set((R.players||[]).map(p=>p.id));
+  const ELOOF = Object.fromEntries((R.players||[]).map(p=>[p.id, +p.score]));
+  let rzSort = localStorage.getItem('zz_rz_sort') || 'key';       // key|elo|name，作用于名册列表
+  let rzDesc = localStorage.getItem('zz_rz_desc') === '1';        // 逆序=整体镜像
+  const rzCmp = (a,b) => {
+    let c;
+    if(rzSort==='elo') c = ((ELOOF[b]??-1e9)-(ELOOF[a]??-1e9)) || cmpKey(a,b);   // 未定分沉底，同分默认序
+    else if(rzSort==='name') c = kpf(a)<kpf(b)?-1:kpf(a)>kpf(b)?1:kix(a)-kix(b);
+    else c = cmpKey(a,b);
+    return rzDesc ? -c : c;
+  };
   const box=document.createElement('div'); box.className='mask';
   box.innerHTML=`<div class="dlg" style="width:min(660px,94vw)">
     <h3>名册管理 <span class="hint" style="font-weight:400">${esc(GAME_CN(ARENA.game))} · ${esc(ARENA.arena)} — 点条目左右移动，改动即时保存</span></h3>
     <div class="rz-grid">
       <div class="rz-col"><div class="rz-h">
         <button class="mini" data-all="1">全部入册</button>
-        <span id="rz_n1"></span><input id="rz_q" placeholder="筛候选…（如 mini2 / /9）"></div>
+        <span id="rz_n1"></span><input id="rz_q" placeholder="筛候选…（如 mini2）"></div>
         <div class="rz-body" id="rz_list1"></div></div>
       <div class="rz-col"><div class="rz-h">
-        名册 <b id="rz_n0">0</b> 人 <button class="mini" data-all="0">清空</button></div>
+        名册 <b id="rz_n0">0</b> 人
+        <select id="rz_sort" class="mini" style="width:auto" title="排序">
+          <option value="key"${rzSort==='key'?' selected':''}>默认</option>
+          <option value="elo"${rzSort==='elo'?' selected':''}>Elo</option>
+          <option value="name"${rzSort==='name'?' selected':''}>名字</option></select>
+        <button class="mini" id="rz_dir" style="width:26px;padding:2px 0" title="逆序">${rzDesc?'↑':'↓'}</button>
+        <button class="mini" data-all="0">清空</button></div>
         <div class="rz-body" id="rz_list0"></div></div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
@@ -1860,10 +1938,10 @@ async function rosterModal(){
     return cand.filter(k=>!roster.has(k)).filter(k=>!q||k.toLowerCase().includes(q)); };
   const paint=async()=>{
     const q=($('rz_q',box)?.value||$('rz_q')?.value||'');
-    const c1=visibleCand().sort(cmpKey);
+    const c1=visibleCand().sort(cmpKey);        // 候选列恒默认序（排序控件只署名册列）
     const btn=box.querySelector('[data-all="1"]'); if(btn) btn.textContent = q.trim()? `入册筛选结果 (${c1.length})` : '全部入册';
     $('rz_list1').innerHTML = c1.map(k=>item(k,1)).join('') || `<span class="hint" style="margin:8px;display:block">${cand.length?'候选都已入册':'磁盘没有检查点'}</span>`;
-    $('rz_list0').innerHTML = [...roster].sort(cmpKey).map(k=>item(k,0)).join('') || '<span class="hint" style="margin:8px;display:block">空 — 从左边点将</span>';
+    $('rz_list0').innerHTML = [...roster].sort(rzCmp).map(k=>item(k,0)).join('') || '<span class="hint" style="margin:8px;display:block">空 — 从左边点将</span>';
     $('rz_n0').textContent = roster.size; $('rz_n1').textContent = `${c1.length} 可选`;
   };
   const move=async(add,remove)=>{
@@ -1879,12 +1957,17 @@ async function rosterModal(){
   };
   box.addEventListener('click',async e=>{
     if(e.target===box||e.target.dataset?.a==='done'){ box.remove(); arenaFetch(); return; }
+    if(e.target.id==='rz_dir'){ rzDesc=!rzDesc;
+      try{ localStorage.setItem('zz_rz_desc', rzDesc?'1':'0'); }catch(err){}
+      e.target.textContent = rzDesc?'↑':'↓'; paint(); return; }
     const all=e.target.dataset?.all; if(all!==undefined){
       if(all==='0') await move(null,[...roster]); else { const t=visibleCand(); if(t.length) await move(t,null); } return; }
     const it=e.target.closest('.rz-item'); if(it)
       await move(it.dataset.d==='1'?[it.dataset.k]:null, it.dataset.d==='0'?[it.dataset.k]:null);
   });
   box.addEventListener('input',e=>{ if(e.target.id==='rz_q') paint(); });
+  box.addEventListener('change',e=>{ if(e.target.id==='rz_sort'){ rzSort=e.target.value;
+    try{ localStorage.setItem('zz_rz_sort', rzSort); }catch(err){} paint(); } });
   paint();
 }
 $('ar_roster').addEventListener('click',rosterModal);
@@ -2233,13 +2316,22 @@ async function tickSeries(){
   if(tab!=='monitor') return;
   try{
     let t = {}; try{ t = JSON.parse(localStorage.getItem(MON_KEY)||'{}'); }catch(e){}
+    const run = window.__runTarget || {};        // 正在跑的任务 {game,profile}（快照 3s 一刷，没跑=null）
+    // 记忆里的棋种不是正在训的那个（换任务了）且本次没手动选过棋种 → 跟随运行任务。
+    // 否则开了五子棋训练，监控会一直停在记忆的象棋曲线上，下拉还钉死在默认值"中国象棋"
+    if(run.game && !RUN_STATE.userPickedGame && t.game && t.game !== run.game){
+      t.game = run.game; t.profile = ''; RUN_STATE.userPicked = false;
+      try{ localStorage.setItem(MON_KEY, JSON.stringify(t)); }catch(e){}
+      RUN_STATE.vis = undefined; localStorage.removeItem(VIS_KEY);
+      return tickSeries();
+    }
     const q = new URLSearchParams();
     if(t.game) q.set('game', t.game);
     if(t.profile) q.set('profile', t.profile);
     const d = await api('/api/admin/series' + (q.toString()? '?'+q : ''));
     // 级联第二层：网络列表随数据走；默认选中 = 当前训练的网络
     const sel = $('mon_profile'), gs = $('mon_game');
-    if(gs && !t.game && d.game) gs.value = d.game;
+    if(gs && d.game) gs.value = t.game || d.game;    // 下拉与实筛一致（恢复记忆时原来会错位）
     if(sel){
       const want = t.profile || '';
       const key = (d.game||'') + '|' + (d.profiles||[]).join(',');
@@ -2248,13 +2340,14 @@ async function tickSeries(){
         sel.innerHTML = '<option value="">全部网络</option>' +
           (d.profiles||[]).map(pf=>`<option>${esc(pf)}</option>`).join('');
       }
-      // 记忆里的网络不是正在跑的那个（换任务了）且用户本次没手动点过 → 自动跟随当前任务，
+      // 网络没选或记忆的不是正在跑的那个（换任务了）且用户本次没手动点过 → 自动跟随当前任务，
       // 否则监控会一直停在上一次训练上，看着跟实际任务完全不一致
-      if(!RUN_STATE.userPicked && d.running_profile && t.profile && t.profile !== d.running_profile){
-        t.profile = d.running_profile;
+      const rp = d.running_profile || (run.game && run.game === d.game ? run.profile : '');
+      if(!RUN_STATE.userPicked && rp && (!t.profile || t.profile !== rp)){
+        t.profile = rp;
         try{ localStorage.setItem(MON_KEY, JSON.stringify(t)); }catch(e){}
         RUN_STATE.vis = undefined; localStorage.removeItem(VIS_KEY);
-        sel.value = d.running_profile;
+        sel.value = rp;
         return tickSeries();
       }
       sel.value = want;
@@ -2264,7 +2357,8 @@ async function tickSeries(){
 }
 function monReload(which){
   let t = {}; try{ t = JSON.parse(localStorage.getItem(MON_KEY)||'{}'); }catch(e){}
-  if(which==='game'){ t.game = $('mon_game').value; t.profile = ''; RUN_STATE.userPicked = false; }
+  if(which==='game'){ t.game = $('mon_game').value; t.profile = ''; RUN_STATE.userPicked = false;
+                       RUN_STATE.userPickedGame = true; }   // 手动选过棋种：本次浏览不再被运行任务拽走
   else { t.profile = $('mon_profile').value; RUN_STATE.userPicked = true; }
   try{ localStorage.setItem(MON_KEY, JSON.stringify(t)); }catch(e){}
   RUN_STATE.vis = undefined;          // 换筛选范围 → 回到"当前任务+同网络前世"自动视图
@@ -2280,21 +2374,46 @@ $('btn-stop').onclick = () => stopTraining('kill');
 $('btn-stop-round').onclick = () => stopTraining('interrupt');
 $('btn-refresh-art').onclick = loadArtifacts;
 $('btn-load-log').onclick = loadLog;
-$('a_game').onchange = $('a_profile').onchange = loadArtifacts;
+$('a_profile').onchange = loadArtifacts;
+$('a_game').onchange = async ()=>{   // 切棋种：网络下拉与竞技场列表都按新棋种重拉，排序回默认
+  try{ fillProfileSel('a_profile', await profilesFor($('a_game').value)); }catch(e){}
+  ARSORT = {...ARSORTDEF};
+  await loadArtArenas();
+  loadArtifacts();
+};
+$('a_arena').addEventListener('change', ()=>{
+  try{ localStorage.setItem('zz_art_arena', $('a_arena').value); }catch(e){}
+  loadArtifacts();
+});
+// 列头点击排序：同列再点翻转方向；换列从"高→低/降序"起
+$('t_ckpt').addEventListener('click', e=>{
+  const th = e.target.closest && e.target.closest('th.srt'); if(!th) return;
+  const k = th.dataset.k;
+  if(ARSORT.k===k) ARSORT.desc = !ARSORT.desc; else { ARSORT.k = k; ARSORT.desc = true; }
+  drawCkpt();
+});
 $('f_game').onchange = ()=>{ loadProfiles(); loadBuffers(); };
 $('f_start').onchange = ()=> $('f_startn_w').classList.toggle('hidden', $('f_start').value!=='fork');
-$('f_buffer').onchange = async (e)=>{
-  const v = e.target.value;
-  if(v !== '__new__') return;
+let creatingPool = false;
+async function createPoolNow(){
+  // 真的建一个新池：POST（不传名字=后端按 poolN 自动编号）→ 刷下拉 → 把选中项指到新池。
+  if(creatingPool) return null;                          // 双击/并发防重复建池
+  creatingPool = true;
   try{
     const r = await api('/api/admin/buffers/create', {method:'POST',
-      body: JSON.stringify({game: $('f_game').value})});          // 不传名字：后端按 poolN 自动编号
-    if(r.ok){ toast('已新建经验池 '+(r.buffer&&r.buffer.name), true); await loadBuffers();
-              if(r.buffer) $('f_buffer').value = r.buffer.name; }
-    else toast('新建失败: '+r.error);
+      body: JSON.stringify({game: $('f_game').value})});
+    if(r.ok){
+      const name = (r.buffer||{}).name || '';
+      toast('已新建经验池 '+name, true); await loadBuffers();
+      if(name) $('f_buffer').value = name;               // ref==name（named_root 目录名），必命中
+      return name || null;
+    }
+    toast('新建失败: '+r.error);
   }catch(err){ toast('新建失败: '+err.message); }
-  sel0();
-};
+  finally{ creatingPool = false; }
+  sel0(); return null;
+}
+$('f_buffer').onchange = async (e)=>{ if(e.target.value === '__new__') await createPoolNow(); };
 function sel0(){ const x=$('f_buffer'); if(!x.value || x.value==='__new__') x.selectedIndex = 0; }
 async function loadBuffers(){
   let list = [];

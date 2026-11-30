@@ -61,6 +61,7 @@
       <div id="dlg-result" class="scrim hidden">
         <div class="dlg result">
           <img id="result-badge" alt="">
+          <span id="result-glyph" class="hidden"></span>
           <p id="result-text">胜负已分</p>
         </div>
       </div>
@@ -118,6 +119,9 @@
       </button>
       <button class="card-btn blue" data-game="Gomoku">
         <img src="assets/graphics/gomoku/black.png" alt=""><span>五子棋</span><small>Gomoku</small>
+      </button>
+      <button class="card-btn gold" data-game="InternationalChess">
+        <span class="ic-mini" aria-hidden="true"><i>♞&#xFE0E;</i></span><span>国际象棋</span><small>International Chess</small>
       </button>
     </div>
 
@@ -226,6 +230,7 @@
 <script src="js/api.js"></script>
 <script src="js/env-chess.js"></script>
 <script src="js/env-gomoku.js"></script>
+<script src="js/env-ichess.js"></script>
 <script src="js/app.js"></script>
 <script src="/js/i18n.js"></script>
 </body>
