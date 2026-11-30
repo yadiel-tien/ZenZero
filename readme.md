@@ -140,12 +140,12 @@ ZenZero/
 
 | 篇 | 内容 |
 | :--- | :--- |
-| [§1 如何使用](docs/zh/usage.html) | 三步上手、安装构建、控制台、排障、测试验收（[English](docs/usage.html)） |
-| [§2 棋类环境](docs/zh/xiangqi-env.html) | 状态编码与动作 ABI（象棋 2086／五子 225／国际象棋 4272）、合法着法制规则引擎、棋盘表示与 feature epoch（[English](docs/xiangqi-env.html)） |
-| [§3 MCTS 与虚拟损失](docs/zh/mcts.html) | PUCT、批量虚拟损失、无屏障流水线、π 与温度、实测 5.8k→60k req/s（[English](docs/mcts.html)） |
-| [§4 推理引擎](docs/zh/inference-engine.html) | 四段线程流水、自适应凑批、镜像增强、设备一致性、多模型 Hub（[English](docs/inference-engine.html)） |
-| [§5 训练管线](docs/zh/training.html) | 大闭环、sims 爬坡、留出集、CE = KL + 熵、停止语义（[English](docs/training.html)） |
-| [§6 架构与 API](docs/zh/architecture.html) | 进程拓扑、目录导读、环境变量全表、对战/控制台 API 契约（[English](docs/architecture.html)） |
+| [§1 如何使用](https://yadiel-tien.github.io/ZenZero/zh/usage.html) | 三步上手、安装构建、控制台、排障、测试验收（[English](https://yadiel-tien.github.io/ZenZero/usage.html)） |
+| [§2 棋类环境](https://yadiel-tien.github.io/ZenZero/zh/xiangqi-env.html) | 状态编码与动作 ABI（象棋 2086／五子 225／国际象棋 4272）、合法着法制规则引擎、棋盘表示与 feature epoch（[English](https://yadiel-tien.github.io/ZenZero/xiangqi-env.html)） |
+| [§3 MCTS 与虚拟损失](https://yadiel-tien.github.io/ZenZero/zh/mcts.html) | PUCT、批量虚拟损失、无屏障流水线、π 与温度、实测 5.8k→60k req/s（[English](https://yadiel-tien.github.io/ZenZero/mcts.html)） |
+| [§4 推理引擎](https://yadiel-tien.github.io/ZenZero/zh/inference-engine.html) | 四段线程流水、自适应凑批、镜像增强、设备一致性、多模型 Hub（[English](https://yadiel-tien.github.io/ZenZero/inference-engine.html)） |
+| [§5 训练管线](https://yadiel-tien.github.io/ZenZero/zh/training.html) | 大闭环、sims 爬坡、留出集、CE = KL + 熵、停止语义（[English](https://yadiel-tien.github.io/ZenZero/training.html)） |
+| [§6 架构与 API](https://yadiel-tien.github.io/ZenZero/zh/architecture.html) | 进程拓扑、目录导读、环境变量全表、对战/控制台 API 契约（[English](https://yadiel-tien.github.io/ZenZero/architecture.html)） |
 
 > **feature epoch 2（2026-10）**：象棋规则升级为官方口径（送将非法、将死/困毙判负、三次重复判和、长将判负、120 步时钟），棋盘表示重排为 26 面。旧模型按出生 epoch 继续可对战；epoch 切换后训练自动从新网络开训。回归验证：`tests/test_chess_rules.py`（21 项）。
 

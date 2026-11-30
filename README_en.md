@@ -148,10 +148,10 @@ ZenZero/
 ## 📖 Docs
 
 Six design articles plus a usage manual, bilingual — open in a browser or via
-`http://<host>:5000/docs/`: [§1 Usage](docs/usage.html) ·
-[§2 Board Environments](docs/xiangqi-env.html) · [§3 MCTS & Virtual Loss](docs/mcts.html) ·
-[§4 Inference Engine](docs/inference-engine.html) · [§5 Training Pipeline](docs/training.html) ·
-[§6 Architecture & API](docs/architecture.html) · [中文站](docs/zh/index.html)
+`http://<host>:5000/docs/`: [§1 Usage](https://yadiel-tien.github.io/ZenZero/usage.html) ·
+[§2 Board Environments](https://yadiel-tien.github.io/ZenZero/xiangqi-env.html) · [§3 MCTS & Virtual Loss](https://yadiel-tien.github.io/ZenZero/mcts.html) ·
+[§4 Inference Engine](https://yadiel-tien.github.io/ZenZero/inference-engine.html) · [§5 Training Pipeline](https://yadiel-tien.github.io/ZenZero/training.html) ·
+[§6 Architecture & API](https://yadiel-tien.github.io/ZenZero/architecture.html) · [中文站](https://yadiel-tien.github.io/ZenZero/zh/index.html)
 
 ## 🔌 Adding a new game
 
